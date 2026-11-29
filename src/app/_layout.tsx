@@ -2,6 +2,7 @@ import { Slot } from 'expo-router';
 import { Platform } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { AuthProvider } from '../auth/AuthContext';
+import { AuthGate } from '../auth/AuthGate';
 import { PhoneCanvas } from '../components/PhoneCanvas';
 import { ToastProvider } from '../components/Toast';
 import { WordFormProvider } from '../components/WordFormSheet';
@@ -36,7 +37,9 @@ export default function RootLayout() {
           <ToastProvider>
             <BookmarksProvider><BookViewProvider>
               <WordFormProvider>
-                <Slot />
+                <AuthGate>
+                  <Slot />
+                </AuthGate>
               </WordFormProvider>
             </BookViewProvider></BookmarksProvider>
           </ToastProvider>
