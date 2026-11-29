@@ -1,9 +1,11 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
+import { StyleSheet } from 'react-native';
 import { signup, type Credentials } from '../../api/auth';
-import { ChoiceView } from '../../components/ChoiceView';
-import { CredentialsForm } from '../../components/CredentialsForm';
+import { AppText } from '../../components/AppText';
+import { AuthView, CredentialsForm } from '../../components/CredentialsForm';
 import { FormButton } from '../../components/FormControls';
+import { colors } from '../../theme';
 
 export default function SignupScreen() {
   const [done, setDone] = useState(false);
@@ -14,18 +16,20 @@ export default function SignupScreen() {
   };
   if (done) {
     return (
-      <ChoiceView kicker="SIGN UP" title="가입이 완료됐어요" description="이제 로그인해 주세요.">
-        <FormButton label="로그인하러 가기" onPress={() => router.replace('/login')} />
-      </ChoiceView>
+      <AuthView title="가입이 완료됐어요">
+        <AppText style={styles.done}>이제 로그인해 주세요.</AppText>
+        <FormButton label="로그인하러 가기" onPress={() => router.replace('/login')} style={styles.button} />
+      </AuthView>
     );
   }
   return (
-    <ChoiceView
-      kicker="SIGN UP"
-      title={'처음이세요?\n가입해 볼게요'}
-      description="학교와 이름, 휴대폰 번호 뒤 4자리만 있으면 돼요. 번호 전체는 저장하지 않아요."
-    >
-      <CredentialsForm submitLabel="가입하기" onSubmit={submit} linkLabel="이미 가입했어요? 로그인" linkHref="/login" />
-    </ChoiceView>
+    <AuthView title="회원가입">
+      <CredentialsForm submitLabel="가입하기" onSubmit={submit} linkLabel="이미 계정이 있어요? 로그인" linkHref="/login" showValid />
+    </AuthView>
   );
 }
+
+const styles = StyleSheet.create({
+  done: { marginTop: -20, marginBottom: 32, textAlign: 'center', color: colors.muted, fontSize: 14 },
+  button: { borderRadius: 10, minHeight: 50 },
+});

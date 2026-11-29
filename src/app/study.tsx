@@ -14,8 +14,6 @@ import { useWords } from '../data/WordsContext';
 import { dayOptions, effectiveChapter } from '../data/wordList';
 import { colors, fonts, isNarrow } from '../theme';
 
-const MOVE_HINT = '⇆  스크롤 · 좌우 밀기로 다음 단어';
-const HOLD_HINT = '↖  뜻을 꾹 누르면 동의어가 보여요';
 const TRANSLATION_HINT = '↖  해석을 꾹 누르면 맥락 뜻이 보여요';
 
 function StudyEmpty() {
@@ -141,7 +139,7 @@ function StudyBody({ wordId, source }: { wordId?: string; source: 'wordbook' | '
   const narrow = isNarrow(width);
   const wordSize = Math.min(40, Math.max(32, width * 0.09));
   const wordStyle = { fontSize: wordSize, lineHeight: wordSize * 1.12, letterSpacing: -0.025 * wordSize };
-  const hint = total === 0 ? '' : state.translationOpen ? TRANSLATION_HINT : HOLD_HINT;
+  const hint = total > 0 && state.translationOpen ? TRANSLATION_HINT : '';
 
   return (
     <View style={styles.screen}>
@@ -218,7 +216,6 @@ function StudyBody({ wordId, source }: { wordId?: string; source: 'wordbook' | '
                   </View>
                   <View style={styles.meaningHeading}>
                     <AppText style={styles.meaningHeadingTitle}>뜻</AppText>
-                    <AppText style={styles.meaningHeadingCount}>{word.meanings.length}개의 뜻 · 꾹 누르면 동의어</AppText>
                   </View>
                   <View style={styles.meanings}>
                     {word.meanings.map((meaning, i) => (
@@ -236,7 +233,7 @@ function StudyBody({ wordId, source }: { wordId?: string; source: 'wordbook' | '
       </GestureDetector>
 
       <View style={[styles.footer, { paddingHorizontal: pad, paddingBottom: 23 + insets.bottom }]}>
-        <AppText style={[styles.footerText, narrow && styles.footerTextNarrow]}>{total > 1 ? MOVE_HINT : '선택한 단어 학습'}</AppText>
+        <AppText style={[styles.footerText, narrow && styles.footerTextNarrow]}>{total > 1 ? '' : '선택한 단어 학습'}</AppText>
         <AppText style={[styles.footerText, styles.footerHint, narrow && styles.footerTextNarrow]}>{hint}</AppText>
       </View>
     </View>
@@ -297,7 +294,6 @@ const styles = StyleSheet.create({
     marginBottom: 10,
   },
   meaningHeadingTitle: { fontSize: 13, fontWeight: '700' },
-  meaningHeadingCount: { fontSize: 10, color: colors.muted },
   meanings: { gap: 9 },
   example: { marginTop: 16 },
   footer: { flexDirection: 'row', justifyContent: 'space-between', gap: 8, paddingTop: 10 },
