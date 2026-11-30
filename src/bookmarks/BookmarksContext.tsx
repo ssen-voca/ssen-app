@@ -1,6 +1,5 @@
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { useAuth } from '../auth/AuthContext';
-import { loadWords } from '../data/storage';
 import { useWords } from '../data/WordsContext';
 import type { Word } from '../data/types';
 import * as api from './api';
@@ -8,7 +7,7 @@ import { loadLocalBookmarks, saveLocalBookmarks, toggleId } from './local';
 
 type State = { owner: number | null; words: Word[]; ids: string[]; loading: boolean; error: string };
 const empty: State = { owner: null, words: [], ids: [], loading: false, error: '' };
-const Context = createContext<{ words: Word[]; ids: string[]; loading: boolean; error: string; pending: Set<string>; reload: () => void; migrate: () => Promise<void>; toggle: (id: string) => Promise<void> }>(null!);
+const Context = createContext<{ words: Word[]; ids: string[]; loading: boolean; error: string; pending: Set<string>; reload: () => void; toggle: (id: string) => Promise<void> }>(null!);
 export function BookmarksProvider({ children }: { children: ReactNode }) {
   const { user, status } = useAuth();
   const { words: catalog, setCatalog } = useWords();
@@ -61,7 +60,6 @@ export function BookmarksProvider({ children }: { children: ReactNode }) {
       lockSet.delete(id); if (locks.current === lockSet) setPending(new Set(lockSet));
     }
   };
-  const migrate = async () => { await api.importLegacy((await loadWords()).words); if (current.current === owner) revise(x => x + 1); };
-  return <Context.Provider value={{ ...visible, words: owner === null ? [] : catalog, pending, toggle, migrate, reload: () => revise(x => x + 1) }}>{children}</Context.Provider>;
+  return <Context.Provider value={{ ...visible, words: owner === null ? [] : catalog, pending, toggle, reload: () => revise(x => x + 1) }}>{children}</Context.Provider>;
 }
 export const useBookmarks = () => useContext(Context);

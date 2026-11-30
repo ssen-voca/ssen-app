@@ -81,7 +81,6 @@ export default function WordbookScreen({ mine = false }: { mine?: boolean }) {
 
       {saved.loading && <AppText>단어장을 불러오는 중이에요…</AppText>}
       {!!saved.error && <Pressable accessibilityRole="button" onPress={saved.reload}><AppText>{saved.error} · 다시 시도</AppText></Pressable>}
-      {user && !mine && <Pressable accessibilityRole="button" onPress={() => saved.migrate().then(() => toast('기존 기기의 단어를 가져왔어요')).catch(e => toast(e.message))}><AppText style={{ color: colors.accent }}>이 기기의 기존 단어 가져오기</AppText></Pressable>}
       <MaskPanel prefs={prefs} onToggle={key => setPref(key, !prefs[key])} onToggleAll={toggleAllMasks} />
       </View>
 
