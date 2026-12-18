@@ -43,6 +43,13 @@ npm run build:web  # dist/ 에 정적 웹 결과물 생성
 
 교사는 내 정보 → `수업 관리`에서 수업 이름을 바꾸고, 참여를 닫거나 열고, 참여 코드를 다시 만들고, 학생을 내보내고, 수업을 지울 수 있습니다 (#45). 자세한 내용은 [스펙](docs/superpowers/specs/2026-11-25-teacher-classroom-management.md).
 
+## 홈 화면에 추가 (웹 앱)
+
+앱(iOS·Android)이 나오기 전까지는 웹을 홈 화면에 추가해 앱처럼 쓸 수 있습니다. 아이폰은 Safari의 공유 → **홈 화면에 추가**, 갤럭시는 Chrome 메뉴 → **홈 화면에 추가**입니다. 주소창 없이 열리고 이름은 "독해 VOCA"로 보입니다.
+
+- 설정 파일: `public/manifest.webmanifest`(이름·색·아이콘), `public/index.html`(웹 `<head>` 템플릿: 매니페스트 연결, 아이폰용 아이콘·이름). `expo export -p web`이 `public/` 폴더를 그대로 `dist/`에 복사하고 `public/index.html`을 템플릿으로 씁니다.
+- 아이콘(`public/apple-touch-icon.png`, `icon-192.png`, `icon-512.png`, `icon-maskable-512.png`)은 상단 바의 "V" 로고를 키운 **임시 아이콘**입니다. 정식 앱 아이콘(#61)이 나오면 같은 이름으로 바꿉니다.
+
 ## 서버
 
 API 서버는 별도 저장소에 있습니다 → [ssen-server](https://github.com/ssen-voca/ssen-server)
