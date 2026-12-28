@@ -121,3 +121,93 @@ it('manages classroom rename, join toggle, code reissue, and delete from the 수
   await act(async () => forms()[1].props.onSubmit({ preventDefault: jest.fn() }));
   expect(teacherApi.deleteClassroom).toHaveBeenCalledWith(1);
 });
+
+it('drags a rectangle, clears only selected cells with Delete, and undoes without publishing', async () => {
+  api.getClassroomWords.mockResolvedValueOnce([word, { ...word, id: 'second', word: 'learn', synonyms: ['study'] }]);
+  await mount();
+  const grid = () => tree.root.findAllByType('div').find(n => n.props['aria-label'] === '단어 셀 선택 및 편집');
+  const target = (id, column) => ({ closest: () => ({ dataset: { gridWord: id, gridColumn: String(column) } }) });
+  await act(async () => grid().props.onPointerDown({ button: 0, target: target('one', 3), preventDefault: jest.fn(), clientX: 0, clientY: 0 }));
+  await act(async () => grid().props.onPointerOver({ target: target('second', 4) }));
+  await act(async () => grid().props.onPointerUp());
+  expect(tree.root.findAll(n => n.type === 'td' && n.props['aria-selected'])).toHaveLength(4);
+  const preventDefault = jest.fn();
+  await act(async () => grid().props.onKeyDown({ key: 'Delete', preventDefault }));
+  expect(preventDefault).toHaveBeenCalled();
+  expect(tree.root.findAllByType('textarea')[4].props.value).toBe('');
+  expect(tree.root.findAllByType('textarea')[13].props.value).toBe('');
+  expect(tree.root.findAllByType('textarea')[2].props.value).toBe('공부하다');
+  expect(api.updateClassroomWords).not.toHaveBeenCalled();
+  await act(async () => button('일괄 작업 되돌리기').props.onClick());
+  expect(tree.root.findAllByType('textarea')[4].props.value).toBe('learn');
+  expect(tree.root.findAllByType('textarea')[13].props.value).toBe('study');
+});
+it('keeps Delete as text editing inside an edited cell', async () => {
+  await mount();
+  const cell = tree.root.findAll(n => n.type === 'td' && n.props['data-grid-column'] === 4)[0];
+  await act(async () => cell.props.onDoubleClick());
+  expect(tree.root.findAllByType('textarea')[4].props.readOnly).toBe(false);
+  const preventDefault = jest.fn();
+  await act(async () => tree.root.findAllByType('div').find(n => n.props['aria-label'] === '단어 셀 선택 및 편집').props.onKeyDown({ key: 'Delete', preventDefault }));
+  expect(preventDefault).not.toHaveBeenCalled();
+  expect(tree.root.findAllByType('textarea')[4].props.value).toBe('learn');
+});
+it('selects all filtered rows and confirms row deletion while preserving hidden words', async () => {
+  api.getClassroomWords.mockResolvedValueOnce([word, { ...word, id: 'second', word: 'learn' }]);
+  await mount();
+  const search = tree.root.findAllByType('input').find(n => n.props['aria-label'] === '단어 검색');
+  await act(async () => search.props.onChange({ target: { value: 'study' } }));
+  const grid = tree.root.findAllByType('div').find(n => n.props['aria-label'] === '단어 셀 선택 및 편집');
+  await act(async () => grid.props.onKeyDown({ key: 'a', ctrlKey: true, preventDefault: jest.fn() }));
+  window.confirm.mockReturnValueOnce(false);
+  await act(async () => button('선택 행 삭제').props.onClick());
+  expect(tree.root.findAllByType('textarea')).toHaveLength(9);
+  await act(async () => button('선택 행 삭제').props.onClick());
+  expect(tree.root.findAllByType('textarea')).toHaveLength(0);
+  await act(async () => search.props.onChange({ target: { value: '' } }));
+  expect(tree.root.findAllByType('textarea')[0].props.value).toBe('learn');
+  expect(api.updateClassroomWords).not.toHaveBeenCalled();
+});
+it('puts management tabs in the header and compares administrator themes separately from the preview', async () => {
+  await mount();
+  const root = () => tree.root.findAllByType('div').find(n => n.props.className === 'teacher-workspace');
+  expect(root().props['data-admin-theme']).toBe('purple');
+  const tabs = tree.root.findAllByType('nav').find(n => n.props['aria-label'] === '관리 화면 선택');
+  expect(tabs.parent.props.className).toBe('admin-header-tools');
+  const preview = tree.root.findAllByType('div').find(n => n.props.className === 'admin-phone');
+  const before = preview.props.children;
+  await act(async () => tree.root.findAllByType('select').find(n => n.props['aria-label'] === '관리자 색상 비교').props.onChange({ target: { value: 'light' } }));
+  expect(root().props['data-admin-theme']).toBe('light');
+  expect(preview.props.children[0].props.className).toBe(before[0].props.className);
+  expect(tree.root.findAllByType('textarea')[0].props.value).toBe('study');
+});
+
+it('enters direct editing after a second pointer click on the same cell', async () => {
+  await mount();
+  const grid = () => tree.root.findAllByType('div').find(n => n.props['aria-label'] === '단어 셀 선택 및 편집');
+  const target = { closest: () => ({ dataset: { gridWord: 'one', gridColumn: '4' } }) };
+  const event = { button: 0, target, preventDefault: jest.fn(), clientX: 0, clientY: 0 };
+  await act(async () => grid().props.onPointerDown(event));
+  await act(async () => grid().props.onPointerUp());
+  await act(async () => grid().props.onPointerDown(event));
+  expect(tree.root.findAllByType('textarea')[4].props.readOnly).toBe(false);
+  expect(api.updateClassroomWords).not.toHaveBeenCalled();
+});
+
+it('inserts below the selected row or at the end, renumbers on deletion, and displays automatic numbers without edit controls', async () => {
+  api.getClassroomWords.mockResolvedValue([word, { ...word, id: 'two', word: 'learn', number: 8 }]);
+  await mount();
+  const numbers = () => tree.root.findAllByType('th').filter(n => /^\d+행 번호$/.test(n.props['aria-label'] ?? ''));
+  await act(async () => button('＋ 단어 추가 ▾').props.onClick());
+  await act(async () => button('이 행 바로 아래에 추가').props.onClick());
+  expect(numbers().map(n => n.children[0])).toEqual(['1', '2', '3']);
+  expect(tree.root.findAllByType('textarea').filter(n => /행 단어$/.test(n.props['aria-label'])).map(n => n.props.value)).toEqual(['study', '', 'learn']);
+  await act(async () => button('＋ 단어 추가 ▾').props.onClick());
+  await act(async () => button('맨 밑에 추가').props.onClick());
+  expect(numbers().map(n => n.children[0])).toEqual(['1', '2', '3', '4']);
+  await act(async () => tree.root.findAllByType('button').find(n => n.props['aria-label'] === 'learn 삭제').props.onClick());
+  expect(numbers().map(n => n.children[0])).toEqual(['1', '2', '3']);
+  expect(tree.root.findAllByType('input').filter(n => n.props.type === 'number')).toHaveLength(0);
+  expect(tree.root.findAllByType('button').filter(n => n.children.join('') === '보기')).toHaveLength(0);
+  expect(JSON.stringify(tree.toJSON())).toContain('No. 3');
+});
