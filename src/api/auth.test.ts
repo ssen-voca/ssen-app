@@ -154,8 +154,9 @@ describe('leaveClassroom', () => {
 });
 
 
-it('uses the existing school/name/PIN login for staff', async () => {
+it('logs staff in through the admin login with name, PIN and the shared admin password', async () => {
+  const staff = { name: '김', phoneLast4: '1234', adminPassword: 'shared-pass' };
   mockRequest.mockResolvedValue({ accessToken: 'a', refreshToken: 'r' });
-  await expect(loginTeacher(CREDENTIALS)).resolves.toEqual({ accessToken: 'a', refreshToken: 'r' });
-  expect(mockRequest).toHaveBeenCalledWith('/api/auth/login', { method: 'POST', body: CREDENTIALS });
+  await expect(loginTeacher(staff)).resolves.toEqual({ accessToken: 'a', refreshToken: 'r' });
+  expect(mockRequest).toHaveBeenCalledWith('/api/auth/admin-login', { method: 'POST', body: staff });
 });

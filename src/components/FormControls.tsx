@@ -116,7 +116,7 @@ const styles = StyleSheet.create({
     color: colors.text,
     fontFamily: fonts.body,
     fontSize: 14,
-    outlineWidth: 0,
+    outlineWidth: 0, outlineStyle: 'solid',
   },
   singleLine: { height: 47 },
   // 원본의 textarea는 inline-block이라 아래에 4px 줄 여백이 생긴다.

@@ -1,1 +1,1 @@
-export { default } from '../teacher/AdminLoginScreen';
+export { default } from '../teacher/AdminLoginForm';

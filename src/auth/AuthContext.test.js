@@ -101,7 +101,7 @@ describe('teacher login', () => {
     session.setTokens.mockClear();
     api.loginTeacher.mockResolvedValueOnce({ accessToken: 'teacher-access', refreshToken: 'teacher-refresh' });
     api.getMe.mockResolvedValueOnce({ ...mockUser, role: 'TEACHER' });
-    await act(async () => auth.loginTeacher({ school: '테스트학원', name: '김선생', phoneLast4: '1234' }));
+    await act(async () => auth.loginTeacher({ name: '김선생', phoneLast4: '1234', adminPassword: 'shared-pass' }));
     expect(api.getMe).toHaveBeenCalledWith('teacher-access');
     expect(auth.status).toBe('authenticated');
     expect(auth.user.role).toBe('TEACHER');
@@ -117,7 +117,7 @@ describe('teacher login', () => {
     api.loginTeacher.mockResolvedValueOnce({ accessToken: 'student-access', refreshToken: 'student-refresh' });
     api.getMe.mockResolvedValueOnce(mockUser);
     await act(async () => {
-      await expect(auth.loginTeacher({ school: '테스트학원', name: '김선생', phoneLast4: '1234' })).rejects.toMatchObject({ status: 403 });
+      await expect(auth.loginTeacher({ name: '김선생', phoneLast4: '1234', adminPassword: 'shared-pass' })).rejects.toMatchObject({ status: 403 });
     });
     expect(session.setTokens).not.toHaveBeenCalled();
     expect(auth.status).toBe('anonymous');

@@ -96,7 +96,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     columnGap: 8,
   },
-  input: { flex: 1, minWidth: 0, height: '100%', color: colors.text, fontFamily: fonts.body, fontSize: 14, outlineWidth: 0 },
+  input: { flex: 1, minWidth: 0, height: '100%', color: colors.text, fontFamily: fonts.body, fontSize: 14, outlineWidth: 0, outlineStyle: 'solid' },
   notice: { marginTop: 14, marginLeft: 2, color: colors.muted, fontSize: 12.5 },
   spinner: { marginTop: 20 },
   list: { marginTop: 10 },
