@@ -4,8 +4,9 @@ let mockAuth;
 jest.mock('expo-router', () => ({ Redirect: ({ href }) => require('react').createElement('redirect', { href }), router: { push: jest.fn(), replace: jest.fn() } }));
 jest.mock('../auth/AuthContext', () => ({ useAuth: () => mockAuth }));
 jest.mock('./workspace', () => ({ ...jest.requireActual('./workspace'), listWorkspaceClassrooms: jest.fn(), getClassroomWords: jest.fn(), updateClassroomWords: jest.fn(), getClassroomStudents: jest.fn() }));
-jest.mock('./api', () => ({ createClassroom: jest.fn() }));
+jest.mock('./api', () => ({ createClassroom: jest.fn(), updateClassroom: jest.fn(), reissueClassroomCode: jest.fn(), deleteClassroom: jest.fn() }));
 const api = require('./workspace');
+const teacherApi = require('./api');
 const Screen = require('./AdminScreen.web').default;
 const word = { id: 'one', word: 'study', chapter: 'Week 1', meanings: ['공부하다'], synonyms: ['learn'], details: { example: '', exampleKo: '', exampleMeaning: '' } };
 let tree;
@@ -14,7 +15,7 @@ async function mount() { await act(async () => { tree = create(React.createEleme
 beforeEach(() => {
   mockAuth = { status: 'authenticated', user: { id: 1, role: 'TEACHER' }, logout: jest.fn().mockResolvedValue(undefined) };
   global.window = { addEventListener: jest.fn(), removeEventListener: jest.fn(), confirm: jest.fn(() => true) };
-  api.listWorkspaceClassrooms.mockResolvedValue([{ id: 1, name: 'A반', code: 'ABC234' }, { id: 2, name: 'B반', code: 'XYZ234' }]);
+  api.listWorkspaceClassrooms.mockResolvedValue([{ id: 1, name: 'A반', code: 'ABC234', joinable: true, studentCount: 1 }, { id: 2, name: 'B반', code: 'XYZ234', joinable: false, studentCount: 0 }]);
   api.getClassroomWords.mockImplementation(async id => id === 1 ? [word] : [{ ...word, id: 'two', word: 'learn' }]);
   api.updateClassroomWords.mockImplementation(async (_id, _base, words) => words);
   api.getClassroomStudents.mockResolvedValue([]);
@@ -48,6 +49,7 @@ it('opens the sidebar only from the menu button and keeps drafts when it closes 
 it('requires confirmation to log out and warns about unpublished drafts', async () => {
   await mount();
   await act(async () => tree.root.findAllByType('textarea')[0].props.onChange({ target: { value: 'draft' } }));
+  await act(async () => tree.root.findAllByType('button').find(n => n.props['aria-label'] === '메뉴 열기').props.onClick());
   await act(async () => button('로그아웃').props.onClick());
   expect(JSON.stringify(tree.toJSON())).toContain('초안이 사라져요');
   await act(async () => button('계속 작업하기').props.onClick());
@@ -95,4 +97,27 @@ it('pastes an Excel block across columns and appends rows without publishing', a
   expect(cells[1].props.value).toBe('Week 2');
   expect(cells[9].props.value).toBe('read');
   expect(api.updateClassroomWords).not.toHaveBeenCalled();
+});
+it('manages classroom rename, join toggle, code reissue, and delete from the 수업 관리 tab', async () => {
+  teacherApi.updateClassroom.mockImplementation(async (id, changes) => ({ id, name: changes.name ?? 'A반', code: 'ABC234', joinable: changes.joinable ?? true, studentCount: 1, createdAt: '' }));
+  teacherApi.reissueClassroomCode.mockResolvedValue({ id: 1, name: 'A반 수정', code: 'NEW789', joinable: false, studentCount: 1, createdAt: '' });
+  teacherApi.deleteClassroom.mockResolvedValue(undefined);
+  await mount();
+  await act(async () => button('수업 관리').props.onClick());
+  const input = label => tree.root.findAllByType('input').find(n => n.props['aria-label'] === label);
+  const forms = () => tree.root.findAllByType('form');
+  await act(async () => input('수업 이름').props.onChange({ target: { value: 'A반 수정' } }));
+  await act(async () => forms()[0].props.onSubmit({ preventDefault: jest.fn() }));
+  expect(teacherApi.updateClassroom).toHaveBeenCalledWith(1, { name: 'A반 수정' });
+  await act(async () => button('참여 닫기').props.onClick());
+  expect(teacherApi.updateClassroom).toHaveBeenCalledWith(1, { joinable: false });
+  await act(async () => button('코드 다시 만들기').props.onClick());
+  await act(async () => button('다시 만들기').props.onClick());
+  expect(teacherApi.reissueClassroomCode).toHaveBeenCalledWith(1);
+  expect(JSON.stringify(tree.toJSON())).toContain('NEW789');
+  expect(button('수업 삭제').props.disabled).toBe(true);
+  await act(async () => input('삭제할 수업 이름 확인').props.onChange({ target: { value: 'A반 수정' } }));
+  expect(button('수업 삭제').props.disabled).toBe(false);
+  await act(async () => forms()[1].props.onSubmit({ preventDefault: jest.fn() }));
+  expect(teacherApi.deleteClassroom).toHaveBeenCalledWith(1);
 });
