@@ -11,6 +11,7 @@ type RawWord = {
   number?: unknown;
   partsOfSpeech?: unknown;
   chapter?: unknown;
+  day?: unknown;
   details?: unknown;
 };
 
@@ -67,6 +68,7 @@ export function normalizeWord(input: unknown): Word {
   };
   // 교사 엑셀에서 온 선택 값. 없으면 필드 자체를 두지 않아 옛 데이터와 같은 모양으로 남는다.
   if (typeof raw.number === 'number' && Number.isInteger(raw.number)) word.number = raw.number;
+  if (typeof raw.day === 'string' && raw.day.trim() !== '') word.day = raw.day.trim();
   if (Array.isArray(raw.partsOfSpeech)) {
     const parts = alignList(meanings, raw.partsOfSpeech.map((value) => (typeof value === 'string' ? value : '')));
     if (parts.some(Boolean)) word.partsOfSpeech = parts;

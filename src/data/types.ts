@@ -18,6 +18,8 @@ export type Word = {
   // meanings와 같은 길이. partsOfSpeech[i]는 i번째 뜻의 품사('' 허용)
   partsOfSpeech?: string[];
   chapter: string;
+  // 교사 엑셀 Week 시트의 Day 열 값(예: 'Day 1'). 옛 데이터·직접 추가한 단어에는 없다.
+  day?: string;
   details: WordDetails;
 };
 

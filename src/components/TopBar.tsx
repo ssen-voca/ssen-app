@@ -27,17 +27,9 @@ export function TopBar() {
   return (
     <View style={[styles.bar, { paddingTop: 12 + insets.top, height: 76 + insets.top }]}>
       {!open && (
-        <View style={styles.brand}>
-          <View aria-hidden style={styles.mark}>
-            <AppText style={styles.markText}>V</AppText>
-          </View>
-          <View style={styles.brandText}>
-            <AppText style={styles.eyebrow}>MY VOCA</AppText>
-            <AppText role="heading" numberOfLines={1} style={styles.title}>
-              독해 VOCA 단어장
-            </AppText>
-          </View>
-        </View>
+        <AppText role="heading" numberOfLines={1} style={[styles.title, { top: 12 + insets.top }]}>
+          독해 VOCA 단어장
+        </AppText>
       )}
       {book && (
         <View style={open ? styles.searchBox : styles.searchHidden}>
@@ -83,20 +75,21 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     backgroundColor: 'rgba(245, 242, 235, 0.94)',
   },
-  brand: { flexDirection: 'row', alignItems: 'center', gap: 7, minWidth: 0, flexShrink: 1 },
-  mark: {
-    width: 32,
-    height: 32,
-    borderRadius: 13,
-    backgroundColor: '#ebe5f7',
-    alignItems: 'center',
-    justifyContent: 'center',
+  // 제목은 바 전체 폭 기준으로 가운데에 두고, 오른쪽 버튼은 그 위에 얹는다.
+  title: {
+    position: 'absolute',
+    left: 60,
+    right: 60,
+    // 바 안쪽 높이(76 - 위 12 - 아래 8)에 맞춰 돋보기와 같은 가운데 줄에 둔다.
+    height: 56,
+    lineHeight: 56,
+    textAlign: 'center',
+    fontSize: 17,
+    letterSpacing: -0.45,
+    fontWeight: '700',
+    pointerEvents: 'none',
   },
-  markText: { color: colors.accent, fontSize: 17, fontWeight: '800' },
-  brandText: { minWidth: 0, flexShrink: 1 },
-  eyebrow: { marginBottom: 2, color: colors.accent, fontSize: 9, letterSpacing: 1.35, fontWeight: '800' },
-  title: { fontSize: 15, lineHeight: 18, letterSpacing: -0.45, fontWeight: '700' },
-  actions: { flexDirection: 'row', alignItems: 'center', gap: 5 },
+  actions: { marginLeft: 'auto', flexDirection: 'row', alignItems: 'center', gap: 5 },
   searchBox: {
     flex: 1,
     height: 40,
@@ -127,14 +120,5 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   chapterText: { flexShrink: 1, color: '#4f5b6b', fontSize: 12, fontWeight: '700' },
-  iconButton: {
-    width: 34,
-    height: 34,
-    borderWidth: 1,
-    borderColor: colors.line,
-    borderRadius: 14,
-    backgroundColor: colors.surface,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
+  iconButton: { width: 34, height: 34, alignItems: 'center', justifyContent: 'center' },
 });

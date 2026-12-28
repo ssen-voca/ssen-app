@@ -26,6 +26,7 @@ export function isWord(value: unknown): value is Word {
     ['example', 'exampleKo', 'exampleMeaning'].every(k => typeof w.details[k as keyof Word['details']] === 'string') &&
     (w.partsOfSpeech === undefined || strings(w.partsOfSpeech)) &&
     (w.number === undefined || Number.isInteger(w.number)) &&
+    (w.day === undefined || typeof w.day === 'string') &&
     (w.details.exampleForm === undefined || typeof w.details.exampleForm === 'string');
 }
 function catalog(raw: unknown): Word[] {

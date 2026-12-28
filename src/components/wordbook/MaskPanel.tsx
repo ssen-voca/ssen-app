@@ -50,27 +50,26 @@ export function MaskPanel({ prefs, onToggle, onToggleAll, children }: Props) {
   );
 }
 
+// 단어 목록 바로 위에 붙는 작은 토글 묶음.
 const styles = StyleSheet.create({
-  panel: { marginTop: 0, padding: 8, borderRadius: 16, backgroundColor: '#ece6f8' },
-  slot: { marginBottom: 8 },
-  row: { flexDirection: 'row', gap: 6 },
+  panel: {},
+  slot: { marginBottom: 6 },
+  row: { flexDirection: 'row', gap: 4 },
   toggle: {
-    flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
-    gap: 7,
-    minHeight: 36,
-    paddingVertical: 4,
+    gap: 5,
+    minHeight: 26,
+    paddingVertical: 3,
     paddingHorizontal: 8,
     borderRadius: 999,
-    backgroundColor: 'rgba(255, 255, 255, 0.65)',
+    backgroundColor: '#ece6f8',
   },
-  toggleOn: { backgroundColor: '#fff' },
-  toggleLabel: { fontSize: 13, color: colors.muted },
+  toggleOn: { backgroundColor: '#fff', borderWidth: 1, borderColor: '#e1d9f3' },
+  toggleLabel: { fontSize: 11, color: colors.muted },
   toggleLabelOn: { color: colors.text, fontWeight: '700' },
-  track: { width: 28, height: 16, borderRadius: 20, backgroundColor: '#c4b8df' },
+  track: { width: 22, height: 12, borderRadius: 20, backgroundColor: '#c4b8df' },
   trackOn: { backgroundColor: colors.accent },
-  knob: { position: 'absolute', left: 2, top: 2, width: 12, height: 12, borderRadius: 6, backgroundColor: '#fff' },
-  knobOn: { transform: [{ translateX: 12 }] },
+  knob: { position: 'absolute', left: 2, top: 2, width: 8, height: 8, borderRadius: 4, backgroundColor: '#fff' },
+  knobOn: { transform: [{ translateX: 10 }] },
 });

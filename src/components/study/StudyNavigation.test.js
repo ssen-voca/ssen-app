@@ -33,7 +33,8 @@ const { router } = require('expo-router');
 const StudyScreen = require('../../app/study').default;
 const WordbookScreen = require('../wordbook/WordbookScreen').default;
 const { WordRow } = require('../wordbook/WordRow');
-const { DayPicker } = require('../wordbook/DayPicker');
+const { WeekDayFilter } = require('../wordbook/WeekDayFilter');
+const filter = () => tree.root.findByType(WeekDayFilter);
 const { MainScroll } = require('../MainScroll');
 const { BookViewProvider } = require('../../data/BookViewContext');
 let tree;
@@ -58,7 +59,7 @@ test('MY VOCA keeps its Week and scroll position after opening study and returni
   const render = study => React.createElement(BookViewProvider, null,
     study ? React.createElement(StudyScreen) : React.createElement(WordbookScreen, { mine: true }));
   await act(async () => { tree = create(render(false)); });
-  await act(async () => tree.root.findByType(DayPicker).props.onChange('Week 2'));
+  await act(async () => filter().props.onWeek('Week 2'));
   await act(async () => tree.root.findByType(MainScroll).props.onScrollY(650));
   await act(async () => tree.root.findByType(WordRow).props.onOpen());
   expect(router.navigate).toHaveBeenCalledWith({ pathname: '/study', params: { word: 'b', source: 'myvoca' } });
@@ -67,7 +68,33 @@ test('MY VOCA keeps its Week and scroll position after opening study and returni
   await act(async () => tree.root.findByProps({ accessibilityLabel: '단어장으로 돌아가기' }).props.onPress());
   expect(router.replace).toHaveBeenCalledWith('/my-voca');
   await act(async () => tree.update(render(false)));
-  expect(tree.root.findByType(DayPicker).props.value).toBe('Week 2');
+  expect(filter().props.week).toBe('Week 2');
   expect(tree.root.findByType(MainScroll).props.initialY).toBe(650);
   expect(tree.root.findByType(WordRow).props.word.id).toBe('b');
+});
+
+test('study picks a Week, then a Day inside it, and shows only that Day', async () => {
+  mockParams = {};
+  mockWords.push(
+    { ...mockWords[0], id: 'c', word: 'vivid', chapter: 'Week 2', day: 'Day 1' },
+    { ...mockWords[0], id: 'd', word: 'clarity', chapter: 'Week 2', day: 'Day 2' },
+  );
+  try {
+    await act(async () => { tree = create(React.createElement(StudyScreen)); });
+    const text = () => JSON.stringify(tree.toJSON());
+    expect(text()).not.toContain('WORD');
+    expect(tree.root.findAll(n => n.props.accessibilityLabel === '전체 보기')).toHaveLength(0);
+    expect(filter().props.days).toEqual([]);
+    await act(async () => filter().props.onWeek('Week 2'));
+    expect(filter().props.days.map(d => d.label)).toEqual(['Day 1', 'Day 2']);
+    await act(async () => filter().props.onDay('Day 2'));
+    expect(text()).toContain('clarity');
+    expect(text()).toContain('Week 2 · Day 2');
+    expect(text()).toContain('1 / 1');
+    await act(async () => filter().props.onWeek('all'));
+    expect(filter().props.day).toBe('all');
+    expect(text()).toContain('1 / 4');
+  } finally {
+    mockWords.splice(2);
+  }
 });
