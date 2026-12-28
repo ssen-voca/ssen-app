@@ -56,3 +56,5 @@ API 서버는 별도 저장소에 있습니다 → [ssen-server](https://github.
 
 브랜치·커밋·PR 규칙은 [CONTRIBUTING.md](./CONTRIBUTING.md)를 반드시 읽고 따라주세요.
 `main`, `develop`에는 직접 push할 수 없으며 모든 작업은 이슈 → 브랜치 → PR 순서로 진행합니다.
+
+관리자 화면을 실제 데이터 없이 비교하려면 `npm run admin:preview`를 실행합니다. [VS Code 로컬 실행·범위 선택 안내](docs/local-admin-preview.md)를 참고하세요.
