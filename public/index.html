@@ -26,6 +26,9 @@
         -webkit-touch-callout: none;
         -webkit-tap-highlight-color: transparent;
       }
+      /* Keep the touch target on the stable Pressable. Replacing meaning text
+         with synonym chips must not detach the target before touchend. */
+      [data-hold-to-reveal="true"] * { pointer-events: none; }
       @media (hover: none) and (pointer: coarse) {
         /* iOS focuses small inputs by zooming the page. */
         #root input, #root textarea, #root select { font-size: max(16px, 1em); }
