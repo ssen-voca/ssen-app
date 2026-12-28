@@ -27,6 +27,24 @@ test('Space reveals until keyup and blur restores masking', async () => {
   expect(tree.root.findByType(Masked).props.masked).toBe(false);
   await act(async () => press.props.onKeyUp({ key: ' ', preventDefault: jest.fn() }));
   expect(tree.root.findByType(Masked).props.masked).toBe(true);
+  await act(async () => press.props.onKeyDown({ key: ' ', preventDefault: jest.fn() }));
+  await act(async () => press.props.onBlur());
+  expect(tree.root.findByType(Masked).props.masked).toBe(true);
+});
+
+test('holding one masked field leaves adjacent fields masked and release hides it again', async () => {
+  const open = jest.fn();
+  await act(async () => { tree = create(<>
+    <PeekField masked label="first" onOpen={open}><AppText>first secret</AppText></PeekField>
+    <PeekField masked label="second" onOpen={open}><AppText>second secret</AppText></PeekField>
+  </>); });
+  const first = () => tree.root.findByProps({ accessibilityLabel: 'first' }).props;
+  await act(async () => { first().onPressIn(); first().onLongPress(); });
+  expect(tree.root.findAllByType(Masked).map(node => node.props.masked)).toEqual([false, true]);
+  // A ScrollView taking over the press must restore the hidden value too.
+  await act(async () => first().onPressOut());
+  expect(tree.root.findAllByType(Masked).every(node => node.props.masked)).toBe(true);
+  expect(open).not.toHaveBeenCalled();
 });
 test('expansion and bookmarks do not open learning or change global masking', async () => {
   const open = jest.fn(), bookmark = jest.fn();

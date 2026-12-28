@@ -6,6 +6,7 @@ import { cardShadow, colors } from '../../theme';
 import { AppText } from '../AppText';
 import { Icon } from '../Icon';
 import { Masked } from '../Masked';
+import { HOLD_STYLE, HOLD_WEB_PROPS } from '../study/hold';
 
 type Props = {
   word: Word;
@@ -26,14 +27,15 @@ export function PeekField({ masked, children, onOpen, style, label }: { masked: 
   const [peeking, setPeeking] = useState(false);
   const held = useRef(false);
   return <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityHint="짧게 누르면 학습, 길게 누르거나 Space를 누르는 동안 가려진 내용 확인"
+    {...HOLD_WEB_PROPS}
     delayLongPress={450}
     onPressIn={() => { held.current = false; }}
     onLongPress={() => { held.current = true; setPeeking(true); }}
     onPressOut={() => setPeeking(false)}
     onPress={() => { if (!held.current) onOpen(); }}
-    {...({ onKeyDown: (e: any) => { if (e.key === ' ') { e.preventDefault(); held.current = true; setPeeking(true); } }, onKeyUp: (e: any) => { if (e.key === ' ') { e.preventDefault(); setPeeking(false); } }, onContextMenu: (e: any) => e.preventDefault() } as any)}
-    onBlur={() => setPeeking(false)} style={style}>
-    <Masked masked={masked && !peeking}>{children}</Masked>
+    {...({ onKeyDown: (e: any) => { if (e.key === ' ') { e.preventDefault(); held.current = true; setPeeking(true); } }, onKeyUp: (e: any) => { if (e.key === ' ') { e.preventDefault(); setPeeking(false); } } } as any)}
+    onBlur={() => setPeeking(false)} style={[style, HOLD_STYLE]}>
+    <Masked style={styles.peekContent} masked={masked && !peeking}>{children}</Masked>
   </Pressable>;
 }
 
@@ -74,6 +76,8 @@ export function WordRow({ word, prefs, shown, onOpen, bookmarked, pending, onBoo
 }
 
 const styles = StyleSheet.create({
+  // The Pressable handles the gesture; text must not become Safari's touch target.
+  peekContent: { pointerEvents: 'none' },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
