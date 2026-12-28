@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta http-equiv="X-UA-Compatible" content="IE=edge" />
-    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no, viewport-fit=cover" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, shrink-to-fit=no, viewport-fit=cover" />
     <title>%WEB_TITLE%</title>
     <link rel="manifest" href="/manifest.webmanifest" />
     <meta name="theme-color" content="#f5f2eb" />
@@ -16,6 +16,20 @@
       html, body { height: 100%; background: #f5f2eb; }
       body { margin: 0; overflow: hidden; }
       #root { display: flex; height: 100%; height: 100dvh; flex: 1; }
+      /* Allow scrolling while suppressing pinch and double-tap page zoom.
+         Gesture handlers can still set their own inline touch-action. */
+      html, body, #root, #root * { touch-action: pan-x pan-y; }
+      /* RN Text has its own selection styles, so protect descendants too. */
+      [data-hold-to-reveal="true"], [data-hold-to-reveal="true"] * {
+        -webkit-user-select: none !important;
+        user-select: none !important;
+        -webkit-touch-callout: none;
+        -webkit-tap-highlight-color: transparent;
+      }
+      @media (hover: none) and (pointer: coarse) {
+        /* iOS focuses small inputs by zooming the page. */
+        #root input, #root textarea, #root select { font-size: max(16px, 1em); }
+      }
       /* Keep the existing desktop preview, but let phones fill their viewport. */
       #ssen-phone-page { overflow-y: auto; background: #f4f5f4; }
       #ssen-phone-frame {
