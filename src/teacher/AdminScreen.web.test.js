@@ -168,18 +168,31 @@ it('selects all filtered rows and confirms row deletion while preserving hidden 
   expect(tree.root.findAllByType('textarea')[0].props.value).toBe('learn');
   expect(api.updateClassroomWords).not.toHaveBeenCalled();
 });
-it('puts management tabs in the header and compares administrator themes separately from the preview', async () => {
+it('keeps purple, removes redundant controls and puts actions in the compact toolbar', async () => {
   await mount();
-  const root = () => tree.root.findAllByType('div').find(n => n.props.className === 'teacher-workspace');
-  expect(root().props['data-admin-theme']).toBe('purple');
+  const root = tree.root.findAllByType('div').find(n => n.props.className === 'teacher-workspace');
+  expect(root.props['data-admin-theme']).toBe('purple');
+  expect(tree.root.findAllByType('select').some(n => n.props['aria-label'] === '관리자 색상 비교')).toBe(false);
+  expect(button('선택 내용 비우기')).toBeUndefined();
+  expect(tree.root.findAllByType('div').some(n => n.props.className === 'admin-title')).toBe(false);
+  const toolbar = tree.root.findAllByType('div').find(n => n.props.className === 'admin-toolbar');
+  for (const label of ['선택 행 삭제', '일괄 작업 되돌리기', '업데이트 검토']) expect(button(label).parent).toBe(toolbar);
   const tabs = tree.root.findAllByType('nav').find(n => n.props['aria-label'] === '관리 화면 선택');
   expect(tabs.parent.props.className).toBe('admin-header-tools');
-  const preview = tree.root.findAllByType('div').find(n => n.props.className === 'admin-phone');
-  const before = preview.props.children;
-  await act(async () => tree.root.findAllByType('select').find(n => n.props['aria-label'] === '관리자 색상 비교').props.onChange({ target: { value: 'light' } }));
-  expect(root().props['data-admin-theme']).toBe('light');
-  expect(preview.props.children[0].props.className).toBe(before[0].props.className);
-  expect(tree.root.findAllByType('textarea')[0].props.value).toBe('study');
+});
+it('filters optional Day within Week and resets Day when Week changes', async () => {
+  api.getClassroomWords.mockResolvedValue([word, { ...word, id: 'day1', word: 'dayone', day: 'Day 1' }, { ...word, id: 'week2', word: 'nextweek', chapter: 'Week 2', day: 'Day 2' }]);
+  await mount();
+  const select = label => tree.root.findAllByType('select').find(n => n.props['aria-label'] === label);
+  const shown = () => tree.root.findAllByType('textarea').filter(n => /행 단어$/.test(n.props['aria-label'])).map(n => n.props.value);
+  await act(async () => select('Week 선택').props.onChange({ target: { value: 'Week 1' } }));
+  await act(async () => select('Day 선택').props.onChange({ target: { value: 'Day 1' } }));
+  expect(shown()).toEqual(['dayone']);
+  await act(async () => select('Day 선택').props.onChange({ target: { value: '' } }));
+  expect(shown()).toEqual(['study']);
+  await act(async () => select('Week 선택').props.onChange({ target: { value: 'Week 2' } }));
+  expect(select('Day 선택').props.value).toBe('all');
+  expect(shown()).toEqual(['nextweek']);
 });
 
 it('enters direct editing after a second pointer click on the same cell', async () => {
