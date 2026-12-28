@@ -50,3 +50,29 @@ grep -rl '서버주소' dist   # 파일이 나와야 합니다
 - [ ] 교사 계정으로 로그인된다(CORS 오류가 없다)
 - [ ] `/study` 같은 하위 경로를 주소창에 직접 입력하거나 새로고침해도 화면이 열린다
 - [ ] 학생 계정으로 가입 → 참여 코드로 수업 참여 → 교사가 올린 단어가 보인다
+
+## iPhone 홈 화면 앱 설치·재설치
+
+`public/index.html`에 iOS 설치 메타 태그와 manifest 연결을 두고, `public/manifest.webmanifest`에 `display: "standalone"`, 시작 주소(`/`), 앱 범위(`/`)를 설정합니다. Expo의 `web.output: "single"` 설정과 기존 SPA 라우팅은 유지합니다. 홈 화면 아이콘은 기존 `assets/icon.png`를 바탕으로 만든 180px Apple Touch 아이콘과 192px/512px manifest 아이콘을 사용합니다.
+
+1. 변경 사항을 배포 브랜치(`develop`)에 반영하고 Vercel 배포가 **Ready**인지 확인합니다. 운영 API 환경변수는 기존 값을 유지합니다.
+2. 배포 주소의 `/manifest.webmanifest`가 HTML 대신 JSON으로 열리고, `/apple-touch-icon.png`, `/icons/icon-192.png`, `/icons/icon-512.png`가 이미지로 열리는지 확인합니다.
+3. iPhone에 이전 홈 화면 아이콘이 있다면 아이콘을 길게 눌러 삭제합니다. 삭제 전에 서버에 저장하지 않은 단어 등 로컬 데이터가 있는지 확인하세요. 재설치 후 다시 로그인해야 할 수 있습니다.
+4. iPhone **Safari**에서 최종 HTTPS 운영 주소의 루트(`/`)를 열고 새로고침합니다. 메신저 내부 브라우저나 매번 바뀌는 Preview 주소 대신 계속 사용할 운영 도메인을 사용합니다.
+5. Safari의 **공유 → 홈 화면에 추가**를 누릅니다. **웹 앱으로 열기(Open as Web App)** 옵션이 표시되면 켜고, 앱 이름과 아이콘을 확인한 뒤 추가합니다.
+6. Safari 탭 대신 **홈 화면의 SSEN VOCA 아이콘**을 눌러 실행합니다. 주소창과 Safari 하단 툴바가 없어야 합니다. iPhone 상태 표시줄과 홈 인디케이터는 정상적으로 표시됩니다.
+
+설치 정보를 이전 것으로 계속 표시한다면 Safari 탭과 홈 화면 앱을 완전히 닫고 위 절차를 다시 진행합니다. Safari 웹사이트 데이터 전체 삭제는 로그인과 로컬 단어를 지울 수 있으므로 기본 재설치 과정에는 포함하지 않습니다.
+
+### iPhone 실기기 확인
+
+- [ ] 홈 화면 아이콘에서 실행할 때 주소창·Safari 하단 툴바가 없다
+- [ ] 노치·Dynamic Island와 상단 제목이 겹치지 않고, 하단 메뉴가 홈 인디케이터 위에 표시된다
+- [ ] 402px보다 넓은 iPhone에서도 고정 높이 프레임 없이 화면 높이를 채운다
+- [ ] 가로 방향에서도 좌우 safe-area 바깥으로 버튼·텍스트가 잘리지 않는다
+- [ ] 홈 → 학습 → MY VOCA → 내 정보 이동, 로그인·로그아웃, 단어 추가·수정이 동작한다
+- [ ] 앱을 닫고 다시 열어 로그인 상태와 서버에 저장한 단어를 확인한다
+
+별도 서비스 워커나 API 응답 캐시는 추가하지 않았습니다. 학습 데이터와 로그인 API는 기존처럼 네트워크가 필요합니다. iPhone의 standalone 실행·safe-area 최종 검증은 실제 기기에서 진행합니다.
+
+참고: [Expo 단일 페이지 PWA 설정](https://docs.expo.dev/guides/progressive-web-apps/), [Apple 홈 화면 웹앱 설정](https://developer.apple.com/library/archive/documentation/AppleApplications/Reference/SafariWebContent/ConfiguringWebApplications/ConfiguringWebApplications.html).

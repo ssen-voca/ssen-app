@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no, viewport-fit=cover" />
+    <title>%WEB_TITLE%</title>
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <meta name="theme-color" content="#f5f2eb" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="SSEN VOCA" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+    <style id="expo-reset">
+      html, body { height: 100%; background: #f5f2eb; }
+      body { margin: 0; overflow: hidden; }
+      #root { display: flex; height: 100%; height: 100dvh; flex: 1; }
+      /* Keep the existing desktop preview, but let phones fill their viewport. */
+      #ssen-phone-page { overflow-y: auto; background: #f4f5f4; }
+      #ssen-phone-frame {
+        flex: none;
+        width: 402px;
+        height: 874px;
+        margin: 20px auto;
+        border-radius: 28px;
+        box-shadow: 0 0 36px rgba(40, 36, 60, 0.06);
+      }
+      @media (max-width: 600px), (max-width: 1024px) and (hover: none) and (pointer: coarse) {
+        #ssen-phone-page { overflow: hidden; background: #f5f2eb; }
+        #ssen-phone-frame {
+          flex: 1;
+          min-height: 0;
+          width: 100%;
+          height: auto;
+          margin: 0;
+          border-radius: 0;
+          box-shadow: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <noscript>앱을 실행하려면 JavaScript를 활성화해 주세요.</noscript>
+    <div id="root"></div>
+  </body>
+</html>
