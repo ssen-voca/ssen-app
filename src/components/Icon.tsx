@@ -19,7 +19,8 @@ export type IconName =
   | 'exit'
   | 'upload'
   | 'list'
-  | 'classes';
+  | 'classes'
+  | 'admin';
 
 const SHAPES: Record<IconName, ReactNode> = {
   bookmark: <Path d="M6 3h12v18l-6-4-6 4z" />,
@@ -68,6 +69,13 @@ const SHAPES: Record<IconName, ReactNode> = {
     <>
       <Circle cx={9} cy={8} r={3} />
       <Path d="M3.5 19.5a5.5 5.5 0 0 1 11 0M15.5 5.2a3 3 0 0 1 0 5.6M17 14.2a5.5 5.5 0 0 1 3.5 5.3" />
+    </>
+  ),
+  // 관리자 모드: 컴퓨터 화면
+  admin: (
+    <>
+      <Rect x={3} y={4} width={18} height={12} rx={2} />
+      <Path d="M8 20h8M12 16v4" />
     </>
   ),
 };
