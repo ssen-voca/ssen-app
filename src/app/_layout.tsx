@@ -1,4 +1,5 @@
-import { Slot } from 'expo-router';
+import { Slot, usePathname } from 'expo-router';
+import type { ReactNode } from 'react';
 import { Platform } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { AuthProvider } from '../auth/AuthContext';
@@ -30,10 +31,12 @@ function loadPretendard() {
 loadPretendard();
 
 export default function RootLayout() {
+  const pathname = usePathname();
+  const Canvas = pathname === '/admin' || pathname === '/admin-login' ? AdminCanvas : PhoneCanvas;
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
       <AuthProvider><WordsProvider>
-        <PhoneCanvas>
+        <Canvas>
           <ToastProvider>
             <BookmarksProvider><BookViewProvider>
               <WordFormProvider>
@@ -43,8 +46,12 @@ export default function RootLayout() {
               </WordFormProvider>
             </BookViewProvider></BookmarksProvider>
           </ToastProvider>
-        </PhoneCanvas>
+        </Canvas>
       </WordsProvider></AuthProvider>
     </GestureHandlerRootView>
   );
+}
+
+function AdminCanvas({ children }: { children: ReactNode }) {
+  return <>{children}</>;
 }
