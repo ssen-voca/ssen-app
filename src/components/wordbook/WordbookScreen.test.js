@@ -7,7 +7,7 @@ let mockMine = false, mockSaved;
 jest.mock('expo-router', () => ({ router: { navigate: jest.fn() }, usePathname: () => mockMine ? '/my-voca' : '/' }));
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({top:0,bottom:0}) }));
 jest.mock('../../auth/AuthContext', () => ({ useAuth: () => ({ user: {id:1} }) }));
-jest.mock('../../data/WordsContext', () => ({ useWords: () => ({ ready:true, words:[], prefs:{maskWord:false,maskMeaning:true,activeChapter:'all'},shown:{},setPref:jest.fn(),setShown:jest.fn() }) }));
+jest.mock('../../data/WordsContext', () => ({ useWords: () => ({ ready:true, words:[], prefs:require('../../data/storage').DEFAULT_PREFS,shown:{},setPref:jest.fn(),setShown:jest.fn() }) }));
 jest.mock('../../bookmarks/BookmarksContext', () => ({ useBookmarks: () => mockSaved }));
 jest.mock('../Toast', () => ({ useToast: () => jest.fn() }));
 jest.mock('../MainScroll', () => ({ MainScroll: ({children}) => children }));
@@ -101,16 +101,23 @@ test('MY VOCA combines Week and search and distinguishes empty Week',async()=>{
  expect(JSON.stringify(tree.toJSON())).toContain('insight');
 });
 
-test('toggles are on when shown: default shows words and hides meanings, 전체 flips both together',async()=>{
+test.each([false, true])('words, meanings and 전체 are all on at startup (MY VOCA: %s)',async(mine)=>{
+ mockMine=mine; await mount();
+ for (const label of ['단어 보이기', '뜻 보이기', '전체 보이기']) {
+  expect(tree.root.findByProps({accessibilityLabel:label}).props.accessibilityState.checked).toBe(true);
+ }
+});
+
+test('전체 toggles both fields and individual switches remain independent',async()=>{
  mockMine=true; await mount();
  const state=l=>tree.root.findByProps({accessibilityLabel:l}).props.accessibilityState.checked;
- expect(state('단어 보이기')).toBe(true); expect(state('뜻 보이기')).toBe(false); expect(state('전체 보이기')).toBe(false);
- await act(async()=>tree.root.findByProps({accessibilityLabel:'전체 보이기'}).props.onPress());
  expect(state('단어 보이기')).toBe(true); expect(state('뜻 보이기')).toBe(true); expect(state('전체 보이기')).toBe(true);
  await act(async()=>tree.root.findByProps({accessibilityLabel:'전체 보이기'}).props.onPress());
  expect(state('단어 보이기')).toBe(false); expect(state('뜻 보이기')).toBe(false);
  await act(async()=>tree.root.findByProps({accessibilityLabel:'뜻 보이기'}).props.onPress());
  expect(state('뜻 보이기')).toBe(true); expect(state('전체 보이기')).toBe(false);
+ await act(async()=>tree.root.findByProps({accessibilityLabel:'전체 보이기'}).props.onPress());
+ expect(state('단어 보이기')).toBe(true); expect(state('뜻 보이기')).toBe(true); expect(state('전체 보이기')).toBe(true);
 });
 
 test('the mask box has no 암기 모드 title text',async()=>{

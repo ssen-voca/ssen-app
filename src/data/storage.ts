@@ -8,11 +8,9 @@ export const PREFS_KEY = 'pocket-vocab-prefs-v1';
 
 export const DEFAULT_PREFS: Prefs = {
   maskWord: false,
-  maskMeaning: true,
+  maskMeaning: false,
   activeChapter: 'all',
 };
-
-type MaskPrefKey = 'maskWord' | 'maskMeaning';
 
 type Read = { status: 'ok'; value: unknown } | { status: 'missing' } | { status: 'unreadable' };
 
@@ -58,10 +56,11 @@ export async function loadPrefs(): Promise<Prefs> {
   const read = await readJson(PREFS_KEY);
   const stored = read.status === 'ok' ? read.value : null;
   const raw: Record<string, unknown> = stored && typeof stored === 'object' ? (stored as Record<string, unknown>) : {};
-  const flag = (key: MaskPrefKey): boolean => (typeof raw[key] === 'boolean' ? (raw[key] as boolean) : DEFAULT_PREFS[key]);
   return {
-    maskWord: flag('maskWord'),
-    maskMeaning: flag('maskMeaning'),
+    // Mask switches belong to the current session. Always start fully visible,
+    // including installations that saved the old "hide meanings" default.
+    maskWord: DEFAULT_PREFS.maskWord,
+    maskMeaning: DEFAULT_PREFS.maskMeaning,
     activeChapter:
       typeof raw.activeChapter === 'string' && raw.activeChapter !== ''
         ? weekName(raw.activeChapter)
@@ -70,5 +69,5 @@ export async function loadPrefs(): Promise<Prefs> {
 }
 
 export async function savePrefs(prefs: Prefs): Promise<void> {
-  await writeJson(PREFS_KEY, prefs);
+  await writeJson(PREFS_KEY, { activeChapter: prefs.activeChapter });
 }
