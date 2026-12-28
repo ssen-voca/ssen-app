@@ -24,7 +24,7 @@ export default function SignupScreen() {
   }
   return (
     <AuthView title="회원가입">
-      <CredentialsForm submitLabel="가입하기" onSubmit={submit} linkLabel="이미 계정이 있어요? 로그인" linkHref="/login" showValid />
+      <CredentialsForm submitLabel="가입하기" onSubmit={submit} linkLabel="이미 계정이 있으신가요? 로그인" linkHref="/login" showValid />
     </AuthView>
   );
 }
