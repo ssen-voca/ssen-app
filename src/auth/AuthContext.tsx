@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import * as authApi from '../api/auth';
-import type { Credentials, User } from '../api/auth';
+import type { Credentials, TeacherCredentials, User } from '../api/auth';
+import { ApiError } from '../api/client';
 import { session, SessionExpiredError } from './session';
 
 export type AuthStatus = 'loading' | 'anonymous' | 'authenticated' | 'unreachable';
@@ -9,6 +10,7 @@ type AuthContextValue = {
   status: AuthStatus;
   user: User | null;
   login: (credentials: Credentials) => Promise<void>;
+  loginTeacher: (credentials: TeacherCredentials) => Promise<void>;
   logout: () => Promise<void>;
   refreshUser: () => Promise<void>;
   retry: () => void;
@@ -18,6 +20,7 @@ const AuthContext = createContext<AuthContextValue>({
   status: 'loading',
   user: null,
   login: async () => {},
+  loginTeacher: async () => {},
   logout: async () => {},
   refreshUser: async () => {},
   retry: () => {},
@@ -58,11 +61,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [boot]);
 
   const enter = useCallback(
-    async (getTokens: () => Promise<authApi.Tokens>) => {
+    async (getTokens: () => Promise<authApi.Tokens>, teacherOnly = false) => {
       const tokens = await getTokens();
+      const verified = teacherOnly ? await authApi.getMe(tokens.accessToken) : null;
+      if (teacherOnly && verified?.role !== 'TEACHER') throw new ApiError(403, '선생님·조교 계정만 관리자 화면에 들어갈 수 있어요.');
       await session.setTokens(tokens);
       try {
-        const user = await session.call(authApi.getMe);
+        const user = verified ?? await session.call(authApi.getMe);
         epoch.current++;
         apply('authenticated', user);
       } catch (error) {
@@ -74,6 +79,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   );
 
   const login = useCallback((credentials: Credentials) => enter(() => authApi.login(credentials)), [enter]);
+  const loginTeacher = useCallback((credentials: TeacherCredentials) => enter(() => authApi.loginTeacher(credentials), true), [enter]);
 
   const logout = useCallback(async () => {
     epoch.current++;
@@ -95,8 +101,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [apply, boot]);
 
   const value = useMemo(
-    () => ({ ...state, login, logout, refreshUser, retry }),
-    [state, login, logout, refreshUser, retry],
+    () => ({ ...state, login, loginTeacher, logout, refreshUser, retry }),
+    [state, login, loginTeacher, logout, refreshUser, retry],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

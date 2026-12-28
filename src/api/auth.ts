@@ -2,6 +2,7 @@ import { ApiError, request } from './client';
 
 export type Tokens = { accessToken: string; refreshToken: string };
 export type Credentials = { school: string; name: string; phoneLast4: string };
+export type TeacherCredentials = Credentials;
 export type Classroom = { id: number; name: string; code: string };
 // 교사 계정의 표시 구분. 조교는 교사와 권한이 같고(role은 TEACHER) 표시만 다르다. 학생은 null.
 export type Position = 'TEACHER' | 'ASSISTANT';
@@ -95,3 +96,6 @@ export async function joinClassroom(accessToken: string, code: string): Promise<
 export async function leaveClassroom(accessToken: string): Promise<void> {
   await request<void>('/api/me/classroom', { method: 'DELETE', token: accessToken });
 }
+
+// Staff use the same school/name/PIN login; AuthContext verifies TEACHER before storing tokens.
+export const loginTeacher = (credentials: TeacherCredentials): Promise<Tokens> => login(credentials);

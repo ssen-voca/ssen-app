@@ -30,3 +30,11 @@ test('only signed-in users get past the login and signup screens', async () => {
   mockAuth = { status: 'unreachable', retry: jest.fn() };
   expect(await render()).toContain('서버에 연결할 수 없어요');
 });
+
+test('administrator login stays public and anonymous workspace visitors use the staff login', async () => {
+  mockAuth = { status: 'anonymous', retry: jest.fn() };
+  mockPath = '/admin-login';
+  expect(await render()).toBe('"app"');
+  mockPath = '/admin';
+  expect(await render()).toContain('redirect:/admin-login');
+});

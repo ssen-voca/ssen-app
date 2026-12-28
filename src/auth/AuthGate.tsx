@@ -7,9 +7,9 @@ import { FormButton } from '../components/FormControls';
 import { colors } from '../theme';
 import { useAuth } from './AuthContext';
 
-export const AUTH_PATHS = ['/login', '/signup'];
+export const AUTH_PATHS = ['/login', '/signup', '/admin-login'];
 
-// 로그인해야 앱을 쓸 수 있다. 로그인 전에는 로그인·가입 화면만 열린다.
+// 로그인 전에는 학생 로그인·가입과 관리자 로그인 화면만 열린다.
 export function AuthGate({ children }: { children: ReactNode }) {
   const { status, retry } = useAuth();
   const path = usePathname();
@@ -22,7 +22,7 @@ export function AuthGate({ children }: { children: ReactNode }) {
       </AuthView>
     );
   }
-  if (status !== 'authenticated' && !AUTH_PATHS.includes(path)) return <Redirect href="/login" />;
+  if (status !== 'authenticated' && !AUTH_PATHS.includes(path)) return <Redirect href={path === '/admin' ? '/admin-login' : '/login'} />;
   return children;
 }
 

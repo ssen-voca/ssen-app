@@ -5,7 +5,7 @@ const mockUser = { id: 1, name: '김', role: 'STUDENT', email: null, school: 'S'
 const mockCall = jest.fn();
 class mockExpired extends Error {}
 jest.mock('./session', () => ({ session: { call: (...a) => mockCall(...a), setTokens: jest.fn(), clear: jest.fn() }, SessionExpiredError: mockExpired }));
-jest.mock('../api/auth', () => ({ getMe: jest.fn(), login: jest.fn() }));
+jest.mock('../api/auth', () => ({ getMe: jest.fn(), login: jest.fn(), loginTeacher: jest.fn() }));
 
 const { AuthProvider, useAuth } = require('./AuthContext');
 let auth;
@@ -89,5 +89,38 @@ describe('refreshUser', () => {
     await act(async () => auth.refreshUser());
     expect(auth.status).toBe('anonymous');
     expect(auth.user).toBeNull();
+  });
+});
+
+describe('teacher login', () => {
+  it('verifies the server role before storing administrator tokens', async () => {
+    mockCall.mockRejectedValueOnce(new mockExpired());
+    const tree = await mount();
+    const api = require('../api/auth');
+    const session = require('./session').session;
+    session.setTokens.mockClear();
+    api.loginTeacher.mockResolvedValueOnce({ accessToken: 'teacher-access', refreshToken: 'teacher-refresh' });
+    api.getMe.mockResolvedValueOnce({ ...mockUser, role: 'TEACHER' });
+    await act(async () => auth.loginTeacher({ school: '테스트학원', name: '김선생', phoneLast4: '1234' }));
+    expect(api.getMe).toHaveBeenCalledWith('teacher-access');
+    expect(auth.status).toBe('authenticated');
+    expect(auth.user.role).toBe('TEACHER');
+    expect(session.setTokens).toHaveBeenCalledTimes(1);
+    await act(async () => tree.unmount());
+  });
+  it('rejects a student token from the teacher login endpoint without persisting it', async () => {
+    mockCall.mockRejectedValueOnce(new mockExpired());
+    const tree = await mount();
+    const api = require('../api/auth');
+    const session = require('./session').session;
+    session.setTokens.mockClear();
+    api.loginTeacher.mockResolvedValueOnce({ accessToken: 'student-access', refreshToken: 'student-refresh' });
+    api.getMe.mockResolvedValueOnce(mockUser);
+    await act(async () => {
+      await expect(auth.loginTeacher({ school: '테스트학원', name: '김선생', phoneLast4: '1234' })).rejects.toMatchObject({ status: 403 });
+    });
+    expect(session.setTokens).not.toHaveBeenCalled();
+    expect(auth.status).toBe('anonymous');
+    await act(async () => tree.unmount());
   });
 });

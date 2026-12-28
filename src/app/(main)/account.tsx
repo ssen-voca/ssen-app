@@ -43,6 +43,7 @@ export default function AccountScreen() {
         ...(user.classroom ? [{ icon: 'exit', label: '수업 나가기', onPress: go('/leave-classroom') } as Item] : []),
       ]
     : [
+        { icon: 'classes', label: '수업 관리자', onPress: go('/admin') },
         { icon: 'upload', label: '단어 올리기', onPress: go('/upload') },
         { icon: 'list', label: '단어 관리', onPress: go('/manage-words') },
         { icon: 'classes', label: '수업 관리', onPress: go('/manage-classes') },

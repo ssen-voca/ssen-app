@@ -1,4 +1,4 @@
-import { getMe, joinClassroom, leaveClassroom, login, refresh, signup } from './auth';
+import { getMe, joinClassroom, leaveClassroom, login, loginTeacher, refresh, signup } from './auth';
 import { ApiError, request } from './client';
 
 jest.mock('./client', () => ({ ...jest.requireActual('./client'), request: jest.fn() }));
@@ -153,3 +153,9 @@ describe('leaveClassroom', () => {
   });
 });
 
+
+it('uses the existing school/name/PIN login for staff', async () => {
+  mockRequest.mockResolvedValue({ accessToken: 'a', refreshToken: 'r' });
+  await expect(loginTeacher(CREDENTIALS)).resolves.toEqual({ accessToken: 'a', refreshToken: 'r' });
+  expect(mockRequest).toHaveBeenCalledWith('/api/auth/login', { method: 'POST', body: CREDENTIALS });
+});

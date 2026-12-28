@@ -40,6 +40,10 @@ npm run build:web  # dist/ 에 정적 웹 결과물 생성
 
 교사는 내 정보 → `수업 관리`에서 수업 이름을 바꾸고, 참여를 닫거나 열고, 참여 코드를 다시 만들고, 학생을 내보내고, 수업을 지울 수 있습니다 (#45). 자세한 내용은 [스펙](docs/superpowers/specs/2026-11-25-teacher-classroom-management.md).
 
+## 선생님·조교 관리자
+
+로그인 화면의 **선생님·조교 관리자 로그인** 또는 교사 내 정보의 **수업 관리자**에서 전체 클래스를 전환하고 표로 단어를 편집합니다. 앱 미리보기를 확인한 뒤 반영하며 학생 검색·클래스 이동도 할 수 있습니다. [관리자 안내](docs/teacher-workspace.md)를 보세요.
+
 ## 서버
 
 API 서버는 별도 저장소에 있습니다 → [ssen-server](https://github.com/ssen-voca/ssen-server)
