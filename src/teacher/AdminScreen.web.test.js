@@ -25,16 +25,20 @@ it('redirects students before loading staff data', async () => {
   expect(tree.root.findByType('redirect').props.href).toBe('/admin-login');
   expect(api.listWorkspaceClassrooms).not.toHaveBeenCalled();
 });
-it('keeps drafts when the sidebar is compact or hidden and when changing management tabs', async () => {
+it('opens the sidebar only from the menu button and keeps drafts when it closes or tabs change', async () => {
   await mount();
   await act(async () => tree.root.findAllByType('textarea')[0].props.onChange({ target: { value: 'draft' } }));
   const labelled = label => tree.root.findAllByType('button').find(n => n.props['aria-label'] === label);
-  await act(async () => labelled('사이드바 줄이기').props.onClick());
-  expect(tree.root.findByType('aside').props.className).toContain('is-compact');
-  await act(async () => labelled('사이드바 숨기기').props.onClick());
+  // 처음에는 사이드바가 닫혀 있고, 메뉴 버튼으로 연다.
   expect(tree.root.findAllByType('aside')).toHaveLength(0);
-  await act(async () => labelled('사이드바 보이기').props.onClick());
-  expect(tree.root.findByType('aside').props.className).not.toContain('is-compact');
+  await act(async () => labelled('메뉴 열기').props.onClick());
+  expect(JSON.stringify(tree.toJSON())).toContain('전체 클래스');
+  // 사이드바 접기 화살표는 없다. 메뉴 버튼 하나로만 열고 닫는다.
+  expect(labelled('사이드바 줄이기')).toBeUndefined();
+  await act(async () => labelled('메뉴 닫기').props.onClick());
+  expect(tree.root.findAllByType('aside')).toHaveLength(0);
+  await act(async () => labelled('메뉴 열기').props.onClick());
+  expect(tree.root.findAllByType('aside')).toHaveLength(1);
   await act(async () => button('학생 관리').props.onClick());
   expect(tree.root.findAllByType('textarea')).toHaveLength(0);
   await act(async () => button('단어 관리').props.onClick());
@@ -59,6 +63,7 @@ it('previews edits immediately, keeps drafts across classes, and publishes only 
   await act(async () => cell().props.onChange({ target: { value: 'studied' } }));
   expect(JSON.stringify(tree.toJSON())).toContain('studied');
   expect(api.updateClassroomWords).not.toHaveBeenCalled();
+  await act(async () => tree.root.findAllByType('button').find(n => n.props['aria-label'] === '메뉴 열기').props.onClick());
   await act(async () => tree.root.findAllByType('button').find(n => n.findAllByType('strong').some(s => s.children[0] === 'B반')).props.onClick());
   expect(cell().props.value).toBe('learn');
   await act(async () => tree.root.findAllByType('button').find(n => n.findAllByType('strong').some(s => s.children[0] === 'A반')).props.onClick());

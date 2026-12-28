@@ -20,9 +20,9 @@ export function AuthView({ title, children }: { title?: string; children: ReactN
   const insets = useSafeAreaInsets();
   return (
     <MainScroll>
-      <View style={[styles.view, { paddingTop: 72 + insets.top }]}>
+      <View style={[authStyles.view, { paddingTop: 24 + insets.top }]}>
         {title && (
-          <AppText role="heading" style={styles.title}>
+          <AppText role="heading" style={authStyles.title}>
             {title}
           </AppText>
         )}
@@ -37,17 +37,17 @@ type FieldShellProps = { label: string; invalid: boolean; valid: boolean; focuse
 function FieldShell({ label, invalid, valid, focused, error, children }: FieldShellProps) {
   return (
     <View>
-      <AppText style={styles.label}>{label}</AppText>
-      <View style={[styles.inputBox, focused && styles.inputFocus, invalid && styles.inputInvalid]}>
+      <AppText style={authStyles.label}>{label}</AppText>
+      <View style={[authStyles.inputBox, focused && authStyles.inputFocus, invalid && authStyles.inputInvalid]}>
         {children}
         {valid && (
-          <AppText aria-hidden style={styles.check}>
+          <AppText aria-hidden style={authStyles.check}>
             ✓
           </AppText>
         )}
       </View>
       {invalid && (
-        <AppText role="alert" style={styles.errorText}>
+        <AppText role="alert" style={authStyles.errorText}>
           {error}
         </AppText>
       )}
@@ -65,7 +65,7 @@ type FieldProps = Omit<TextInputProps, 'style' | 'onSubmitEditing' | 'onBlur'> &
   onSubmit: () => void;
 };
 
-function AuthField({ label, error, touched, showValid, trailing, onBlur, onSubmit, ...rest }: FieldProps) {
+export function AuthField({ label, error, touched, showValid, trailing, onBlur, onSubmit, ...rest }: FieldProps) {
   const [focused, setFocused] = useState(false);
   return (
     <FieldShell label={label} error={error} invalid={touched && !!error} valid={showValid && !error} focused={focused}>
@@ -82,7 +82,7 @@ function AuthField({ label, error, touched, showValid, trailing, onBlur, onSubmi
           onBlur();
         }}
         onSubmitEditing={onSubmit}
-        style={styles.input}
+        style={authStyles.input}
       />
       {trailing}
     </FieldShell>
@@ -165,15 +165,15 @@ export function CredentialsForm({ submitLabel, onSubmit, linkLabel, linkHref, sh
 
   return (
     <View>
-      <View style={styles.fields}>
+      <View style={authStyles.fields}>
         <FieldShell label="학교" error={errors.school} invalid={touched.school && !!errors.school} valid={showValid && !errors.school}>
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={school ? `학교: ${school}. 눌러서 바꾸기` : '학교 검색하기'}
             onPress={() => setSearching(true)}
-            style={styles.schoolButton}
+            style={authStyles.schoolButton}
           >
-            <AppText numberOfLines={1} style={[styles.schoolText, !school && styles.placeholder]}>
+            <AppText numberOfLines={1} style={[authStyles.schoolText, !school && authStyles.placeholder]}>
               {school || '학교를 검색해 주세요'}
             </AppText>
             {!school && <Icon name="search" size={18} color={placeholderColor} />}
@@ -209,23 +209,24 @@ export function CredentialsForm({ submitLabel, onSubmit, linkLabel, linkHref, sh
               accessibilityLabel={showPin ? '번호 숨기기' : '번호 보기'}
               onPress={() => setShowPin(!showPin)}
               hitSlop={8}
-              style={styles.eye}
+              style={authStyles.eye}
             >
-              <AppText style={styles.eyeText}>{showPin ? '숨기기' : '보기'}</AppText>
+              <AppText style={authStyles.eyeText}>{showPin ? '숨기기' : '보기'}</AppText>
             </Pressable>
           }
         />
       </View>
       <FormError message={error} />
-      <FormButton label={submitLabel} onPress={submit} disabled={!complete || pending} style={[styles.submit, !complete && styles.submitOff]} />
-      <Pressable accessibilityRole="link" onPress={() => router.replace(linkHref)} style={styles.link}>
-        <AppText style={styles.linkText}>{linkLabel}</AppText>
+      <FormButton label={submitLabel} onPress={submit} disabled={!complete || pending} style={[authStyles.submit, !complete && authStyles.submitOff]} />
+      <Pressable accessibilityRole="link" onPress={() => router.replace(linkHref)} style={authStyles.link}>
+        <AppText style={authStyles.linkText}>{linkLabel}</AppText>
       </Pressable>
     </View>
   );
 }
 
-const styles = StyleSheet.create({
+// 관리자 로그인도 같은 모양을 쓰도록 내보낸다.
+export const authStyles = StyleSheet.create({
   view: { paddingHorizontal: 6, paddingBottom: 20 },
   title: { marginBottom: 36, textAlign: 'center', fontFamily: fonts.serif, fontSize: 22, fontWeight: '700' },
   fields: { rowGap: 20 },
@@ -243,7 +244,7 @@ const styles = StyleSheet.create({
   },
   inputFocus: { borderColor: colors.accent, backgroundColor: '#fff' },
   inputInvalid: { borderColor: colors.danger, backgroundColor: '#fff' },
-  input: { flex: 1, minWidth: 0, height: '100%', color: colors.text, fontFamily: fonts.body, fontSize: 14, outlineWidth: 0 },
+  input: { flex: 1, minWidth: 0, height: '100%', color: colors.text, fontFamily: fonts.body, fontSize: 14, outlineWidth: 0, outlineStyle: 'solid' },
   schoolButton: { flex: 1, minWidth: 0, height: '100%', flexDirection: 'row', alignItems: 'center', columnGap: 8 },
   schoolText: { flex: 1, color: colors.text, fontSize: 14 },
   placeholder: { color: placeholderColor },

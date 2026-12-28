@@ -32,7 +32,7 @@ loadPretendard();
 
 export default function RootLayout() {
   const pathname = usePathname();
-  const Canvas = pathname === '/admin' || pathname === '/admin-login' ? AdminCanvas : PhoneCanvas;
+  const Canvas = pathname === '/admin' ? AdminCanvas : PhoneCanvas;
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
       <AuthProvider><WordsProvider>
