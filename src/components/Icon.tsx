@@ -13,7 +13,13 @@ export type IconName =
   | 'edit'
   | 'delete'
   | 'study'
-  | 'home';
+  | 'home'
+  | 'swap'
+  | 'join'
+  | 'exit'
+  | 'upload'
+  | 'list'
+  | 'classes';
 
 const SHAPES: Record<IconName, ReactNode> = {
   bookmark: <Path d="M6 3h12v18l-6-4-6 4z" />,
@@ -46,6 +52,22 @@ const SHAPES: Record<IconName, ReactNode> = {
     <>
       <Path d="M5 4h10a4 4 0 0 1 4 4v12H9a4 4 0 0 1-4-4z" />
       <Path d="M9 20a4 4 0 0 1 4-4h6" />
+    </>
+  ),
+  swap: <Path d="M4 8h15l-3.5-3.5M20 16H5l3.5 3.5" />,
+  join: (
+    <>
+      <Circle cx={12} cy={12} r={8.5} />
+      <Path d="M12 8.5v7M8.5 12h7" />
+    </>
+  ),
+  exit: <Path d="M13 4H6.5A1.5 1.5 0 0 0 5 5.5v13A1.5 1.5 0 0 0 6.5 20H13M10 12h10M16.5 8.5 20 12l-3.5 3.5" />,
+  upload: <Path d="M12 15V4M7.5 8.5 12 4l4.5 4.5M5 14v4.5A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5V14" />,
+  list: <Path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01" />,
+  classes: (
+    <>
+      <Circle cx={9} cy={8} r={3} />
+      <Path d="M3.5 19.5a5.5 5.5 0 0 1 11 0M15.5 5.2a3 3 0 0 1 0 5.6M17 14.2a5.5 5.5 0 0 1 3.5 5.3" />
     </>
   ),
 };
