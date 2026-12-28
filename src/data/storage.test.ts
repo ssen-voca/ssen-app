@@ -74,22 +74,28 @@ describe('saveWords', () => {
 });
 
 describe('prefs', () => {
-  it('uses defaults when nothing is stored', async () => {
-    expect(await loadPrefs()).toEqual(DEFAULT_PREFS);
+  it('starts with words and meanings visible when nothing is stored', async () => {
+    expect(await loadPrefs()).toEqual({ maskWord: false, maskMeaning: false, activeChapter: 'all' });
   });
 
-  it('merges stored values and ignores wrong types', async () => {
+  it('ignores saved mask flags and invalid chapter values on a new session', async () => {
     await AsyncStorage.setItem(
       PREFS_KEY,
       JSON.stringify({ maskWord: true, maskMeaning: 'yes', activeChapter: 3, view: 'list' }),
     );
-    expect(await loadPrefs()).toEqual({ ...DEFAULT_PREFS, maskWord: true });
+    expect(await loadPrefs()).toEqual(DEFAULT_PREFS);
   });
 
-  it('round-trips through savePrefs', async () => {
-    const prefs = { ...DEFAULT_PREFS, maskMeaning: false, activeChapter: 'Week 2' };
+  it('remembers the Week but starts the next session fully visible', async () => {
+    const prefs = { maskWord: true, maskMeaning: true, activeChapter: 'Week 2' };
     await savePrefs(prefs);
-    expect(await loadPrefs()).toEqual(prefs);
+    expect(JSON.parse((await AsyncStorage.getItem(PREFS_KEY)) as string)).toEqual({ activeChapter: 'Week 2' });
+    expect(await loadPrefs()).toEqual({ ...DEFAULT_PREFS, activeChapter: 'Week 2' });
+  });
+
+  it('replaces the old word-only startup while retaining its Week', async () => {
+    await AsyncStorage.setItem(PREFS_KEY, JSON.stringify({ maskWord: false, maskMeaning: true, activeChapter: 'Week 3' }));
+    expect(await loadPrefs()).toEqual({ maskWord: false, maskMeaning: false, activeChapter: 'Week 3' });
   });
 
   it('does not throw when saving fails', async () => {
@@ -104,7 +110,7 @@ describe('legacy prefs', () => {
       PREFS_KEY,
       JSON.stringify({ maskWord: true, maskMeaning: false, maskDetails: true, activeChapter: 'Week 2' }),
     );
-    expect(await loadPrefs()).toEqual({ maskWord: true, maskMeaning: false, activeChapter: 'Week 2' });
+    expect(await loadPrefs()).toEqual({ ...DEFAULT_PREFS, activeChapter: 'Week 2' });
   });
 });
 

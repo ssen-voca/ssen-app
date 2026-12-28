@@ -6,10 +6,16 @@ const { Masked } = require('../Masked');
 const { AppText } = require('../AppText');
 let tree;
 afterEach(async () => { await act(async () => tree?.unmount()); });
-test('holding reveals only until release and suppresses navigation; short taps still open afterwards', async () => {
+test('masked fields reveal immediately and never navigate after short or long releases', async () => {
   const open = jest.fn();
   await act(async () => { tree = create(<PeekField masked label="test" onOpen={open}><AppText>secret</AppText></PeekField>); });
   const press = () => tree.root.findByProps({ accessibilityLabel: 'test' }).props;
+  // Releasing before the long-press timer fires must not open study.
+  await act(async () => press().onPressIn());
+  expect(tree.root.findByType(Masked).props.masked).toBe(false);
+  await act(async () => { press().onPressOut(); press().onPress(); });
+  expect(tree.root.findByType(Masked).props.masked).toBe(true);
+  expect(open).not.toHaveBeenCalled();
   for (let i = 0; i < 2; i++) {
     await act(async () => { press().onPressIn(); press().onLongPress(); });
     expect(tree.root.findByType(Masked).props.masked).toBe(false);
@@ -17,6 +23,33 @@ test('holding reveals only until release and suppresses navigation; short taps s
     expect(tree.root.findByType(Masked).props.masked).toBe(true);
     expect(open).not.toHaveBeenCalled();
   }
+  // iOS can send a second mouse/click sequence after releasing a touch.
+  await act(async () => { press().onPressIn(); press().onPressOut(); press().onPress(); });
+  expect(tree.root.findByType(Masked).props.masked).toBe(true);
+  expect(open).not.toHaveBeenCalled();
+});
+
+test('visible fields still open study on a short tap, but not after a long press', async () => {
+  const open = jest.fn();
+  await act(async () => { tree = create(<PeekField masked={false} label="test" onOpen={open}><AppText>visible</AppText></PeekField>); });
+  const press = () => tree.root.findByProps({ accessibilityLabel: 'test' }).props;
+  await act(async () => { press().onPressIn(); press().onLongPress(); press().onPressOut(); press().onPress(); });
+  expect(open).not.toHaveBeenCalled();
+  await act(async () => { press().onPressIn(); press().onPressOut(); press().onPress(); });
+  expect(open).toHaveBeenCalledTimes(1);
+});
+
+test('showing and hiding a field updates whether a short tap may open study', async () => {
+  const open = jest.fn();
+  const render = masked => <PeekField masked={masked} label="test" onOpen={open}><AppText>secret</AppText></PeekField>;
+  await act(async () => { tree = create(render(true)); });
+  const press = () => tree.root.findByProps({ accessibilityLabel: 'test' }).props;
+  await act(async () => { press().onPressIn(); press().onPressOut(); press().onPress(); });
+  expect(open).not.toHaveBeenCalled();
+  await act(async () => tree.update(render(false)));
+  await act(async () => { press().onPressIn(); press().onPressOut(); press().onPress(); });
+  expect(open).toHaveBeenCalledTimes(1);
+  await act(async () => tree.update(render(true)));
   await act(async () => { press().onPressIn(); press().onPressOut(); press().onPress(); });
   expect(open).toHaveBeenCalledTimes(1);
 });

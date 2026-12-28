@@ -26,13 +26,15 @@ const STAR_COLOR = '#4a2c91';
 export function PeekField({ masked, children, onOpen, style, label }: { masked: boolean; children: ReactNode; onOpen: () => void; style: StyleProp<ViewStyle>; label: string }) {
   const [peeking, setPeeking] = useState(false);
   const held = useRef(false);
-  return <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityHint="짧게 누르면 학습, 길게 누르거나 Space를 누르는 동안 가려진 내용 확인"
+  return <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityHint={masked ? '누르거나 Space를 누르는 동안 가려진 내용 확인. 손을 떼면 다시 가려집니다.' : '짧게 누르면 학습'}
     {...HOLD_WEB_PROPS}
     delayLongPress={450}
-    onPressIn={() => { held.current = false; }}
+    onPressIn={() => { held.current = false; if (masked) setPeeking(true); }}
     onLongPress={() => { held.current = true; setPeeking(true); }}
     onPressOut={() => setPeeking(false)}
-    onPress={() => { if (!held.current) onOpen(); }}
+    // A masked field is only a peek target, even for an early release or an
+    // iOS compatibility click after touchend. Visible fields still open study.
+    onPress={() => { if (!masked && !held.current) onOpen(); }}
     {...({ onKeyDown: (e: any) => { if (e.key === ' ') { e.preventDefault(); held.current = true; setPeeking(true); } }, onKeyUp: (e: any) => { if (e.key === ' ') { e.preventDefault(); setPeeking(false); } } } as any)}
     onBlur={() => setPeeking(false)} style={[style, HOLD_STYLE]}>
     <Masked style={styles.peekContent} masked={masked && !peeking}>{children}</Masked>
