@@ -7,7 +7,8 @@ let mockMine = false, mockSaved;
 jest.mock('expo-router', () => ({ router: { navigate: jest.fn() }, usePathname: () => mockMine ? '/my-voca' : '/' }));
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({top:0,bottom:0}) }));
 jest.mock('../../auth/AuthContext', () => ({ useAuth: () => ({ user: {id:1} }) }));
-jest.mock('../../data/WordsContext', () => ({ useWords: () => ({ ready:true, words:[], prefs:require('../../data/storage').DEFAULT_PREFS,shown:{},setPref:jest.fn(),setShown:jest.fn() }) }));
+let mockPrefs;
+jest.mock('../../data/WordsContext', () => ({ useWords: () => ({ ready:true, words:[], prefs:mockPrefs,shown:{},setPref:jest.fn(),setShown:jest.fn() }) }));
 jest.mock('../../bookmarks/BookmarksContext', () => ({ useBookmarks: () => mockSaved }));
 jest.mock('../Toast', () => ({ useToast: () => jest.fn() }));
 jest.mock('../MainScroll', () => ({ MainScroll: ({children}) => children }));
@@ -16,12 +17,17 @@ const { TopBar } = require('../TopBar');
 const { BottomNav } = require('../BottomNav');
 const Screen = require('./WordbookScreen').default;
 let tree;
+const { WeekDayFilter } = require('./WeekDayFilter');
+const filter = () => tree.root.findByType(WeekDayFilter);
+const labels = options => options.map(o => o.label);
+const pressLabel = async label => act(async () => tree.root.findAll(n => n.props.accessibilityLabel === label && typeof n.props.onPress === 'function')[0].props.onPress());
+const pressText = async text => act(async () => tree.root.findAll(n => typeof n.props.onPress === 'function' && n.findAll(c => c.children?.[0] === text).length > 0).pop().props.onPress());
 async function mount() { await act(async () => { tree=create(React.createElement(BookViewProvider,null,React.createElement(TopBar),React.createElement(Screen,{mine:mockMine}),React.createElement(BottomNav))); }); }
-beforeEach(() => { mockMine=false; mockSaved={words,ids:['a'],pending:new Set(),loading:false,error:'',toggle:jest.fn(),reload:jest.fn()}; });
+beforeEach(() => { mockPrefs={...DEFAULT_PREFS}; mockMine=false; mockSaved={words,ids:['a'],pending:new Set(),loading:false,error:'',toggle:jest.fn(),reload:jest.fn()}; });
 afterEach(async()=>{await act(async()=>tree?.unmount());});
-test('four navigation tabs (no 시험) and a single Week control in place of the greeting',async()=>{
- await mount(); const buttons=tree.root.findAll(n=>typeof n.type === 'string' && n.props.accessibilityLabel?.startsWith('Week 선택:'));
- expect(buttons).toHaveLength(1);
+test('four navigation tabs (no 시험) and a single Week·Day filter in place of the greeting',async()=>{
+ await mount();
+ expect(tree.root.findAllByType(WeekDayFilter)).toHaveLength(1);
  const nav=tree.root.findByProps({accessibilityLabel:'주요 메뉴'});
  expect(nav.findAll(n=>typeof n.type === 'string' && n.props.accessibilityRole==='button')).toHaveLength(4);
  const output=JSON.stringify(tree.toJSON()); expect(output).toContain('MY VOCA'); expect(output).toContain('독해 VOCA 단어장');
@@ -52,52 +58,96 @@ test('MY VOCA empty state links home',async()=>{
  mockMine=true;mockSaved.ids=[];await mount();expect(JSON.stringify(tree.toJSON())).toContain('아직 저장한 단어가 없어요.');expect(JSON.stringify(tree.toJSON())).toContain('홈으로 이동');
 });
 
-test.each([false, true])('Week counts use the displayed wordbook source (MY VOCA: %s)', async (mine) => {
+test.each([false, true])('Week tabs follow the displayed wordbook source (MY VOCA: %s)', async (mine) => {
  mockMine=mine;
- mockSaved.words=[...words, {...words[0], id:'c', word:'clarity'}];
+ mockSaved.words=[...words, {...words[0], id:'c', word:'clarity', chapter:'Week 3'}];
  mockSaved.ids=['a','b'];
  await mount();
- const {DayPicker, DayOptionList}=require('./DayPicker');
- const expected=[
-  {value:'all',label:'전체 Week',count:mine ? 2 : 3},
-  {value:'Week 1',label:'Week 1',count:mine ? 1 : 2},
-  {value:'Week 2',label:'Week 2',count:1},
- ];
- expect(tree.root.findByType(DayPicker).props.options).toEqual(expected);
- await act(async()=>tree.root.findByProps({accessibilityLabel:'Week 선택: 전체 Week'}).props.onPress());
- expect(tree.root.findByType(DayOptionList).props.options).toEqual(expected);
- // 검색이나 선택한 Week가 달라져도 집계는 원본 단어장 기준이다.
- await act(async()=>tree.root.findByType(DayPicker).props.onChange('Week 1'));
+ expect(labels(filter().props.weeks)).toEqual(mine ? ['Week 1','Week 2'] : ['Week 1','Week 2','Week 3']);
+ // 검색해도 Week 탭은 원본 단어장 기준이다.
  await act(async()=>tree.root.findByProps({accessibilityLabel:'검색 열기'}).props.onPress());
  await act(async()=>tree.root.findByType(TextInput).props.onChangeText('통찰'));
- expect(tree.root.findByType(DayPicker).props.options).toEqual(expected);
+ expect(filter().props.weeks).toHaveLength(mine ? 2 : 3);
 });
 
-test('MY VOCA Week counts update when bookmarks are removed, including zero bookmarks', async () => {
+test('MY VOCA has no title and its Week tabs update when bookmarks are removed', async () => {
  mockMine=true; mockSaved.ids=['a','b']; await mount();
- const {DayPicker}=require('./DayPicker');
+ expect(JSON.stringify(tree.toJSON())).not.toContain('나만의 단어장</');
  const rerender=async ids=>{
   mockSaved={...mockSaved,ids};
   await act(async()=>tree.update(React.createElement(BookViewProvider,null,React.createElement(TopBar),React.createElement(Screen,{mine:true}),React.createElement(BottomNav))));
  };
  await rerender(['a']);
- expect(tree.root.findByType(DayPicker).props.options).toEqual([
-  {value:'all',label:'전체 Week',count:1},
-  {value:'Week 1',label:'Week 1',count:1},
- ]);
+ expect(labels(filter().props.weeks)).toEqual(['Week 1']);
  await rerender([]);
- expect(tree.root.findByType(DayPicker).props.options).toEqual([{value:'all',label:'전체 Week',count:0}]);
+ expect(filter().props.weeks).toEqual([]);
+});
+
+test.each([false, true])('Day choices come from the chosen Week and filter its words (MY VOCA: %s)', async (mine) => {
+ mockMine=mine;
+ const w=(id,word,chapter,day)=>({...words[0],id,word,chapter,...(day?{day}:{})});
+ mockSaved.words=[w('a','insight','Week 1','Day 1'),w('b','cultivate','Week 1','Day 2'),w('c','clarity','Week 2','Day 10'),w('d','vivid','Week 2','Day 9'),w('e','plain','Week 3')];
+ mockSaved.ids=['a','b','c','d','e'];
+ if (!mine) { mockPrefs={...mockPrefs,activeChapter:'Week 1'}; }
+ await mount();
+ const text=()=>JSON.stringify(tree.toJSON());
+ if (mine) {
+  // Week를 고르기 전에는 Day를 고를 수 없다.
+  expect(filter().props.days).toEqual([]);
+  await act(async()=>filter().props.onWeek('Week 1'));
+ }
+ expect(labels(filter().props.days)).toEqual(['Day 1','Day 2']);
+ await act(async()=>filter().props.onDay('Day 2'));
+ expect(text()).toContain('cultivate'); expect(text()).not.toContain('insight'); expect(text()).not.toContain('clarity');
+ // 홈의 Week는 (여기서 가짜로 둔) WordsContext에 저장돼 바뀌지 않으므로, Week 전환은 MY VOCA에서 본다.
+ if (!mine) return;
+ // Week를 바꾸면 Day는 풀리고, 그 Week의 Day만 고를 수 있다.
+ await act(async()=>filter().props.onWeek('Week 2'));
+ expect(filter().props.day).toBe('all');
+ expect(labels(filter().props.days)).toEqual(['Day 9','Day 10']);
+ // Day가 없는 Week에서는 Day를 고를 수 없고 단어는 모두 보인다.
+ await act(async()=>filter().props.onWeek('Week 3'));
+ expect(filter().props.days).toEqual([]);
+ expect(text()).toContain('plain');
+});
+
+test('전체, Week, Day chips: pick Week then Day, and 전체 clears both', async () => {
+ mockMine=true;
+ const w=(id,word,chapter,day)=>({...words[0],id,word,chapter,day});
+ mockSaved.words=[w('a','insight','Week 1','Day 1'),w('b','cultivate','Week 1','Day 2'),w('c','clarity','Week 2','Day 1')];
+ mockSaved.ids=['a','b','c'];
+ await mount();
+ const text=()=>JSON.stringify(tree.toJSON());
+ const daychip=()=>tree.root.findAll(n=>typeof n.props.accessibilityLabel==='string'&&n.props.accessibilityLabel.startsWith('Day 선택')&&typeof n.props.onPress==='function')[0];
+ expect(daychip().props.disabled).toBe(true);
+ const allSelected=()=>tree.root.findAll(n=>n.props.accessibilityLabel==='전체 보기'&&typeof n.props.onPress==='function')[0].props.accessibilityState.selected;
+ expect(allSelected()).toBe(true);
+ await pressLabel('Week 선택');
+ // Week 목록을 펼치기만 해도 전체 탭은 꺼진다.
+ expect(allSelected()).toBe(false);
+ await pressText('Week 1');
+ expect(filter().props.week).toBe('Week 1');
+ expect(text()).not.toContain('clarity');
+ expect(daychip().props.disabled).toBe(false);
+ await pressLabel('Day 선택');
+ await pressText('Day 2');
+ expect(text()).toContain('cultivate'); expect(text()).not.toContain('insight');
+ // 고른 값은 칩에만 보이고, 따로 태그 줄은 없다.
+ expect(tree.root.findAll(n=>n.props.accessibilityLabel==='Day 선택: Day 2').length).toBeGreaterThan(0);
+ expect(tree.root.findAll(n=>n.props.accessibilityLabel==='Day 2 해제')).toHaveLength(0);
+ // 전체 칩은 Week·Day를 모두 푼다.
+ await pressLabel('전체 보기');
+ expect(filter().props.week).toBe('all'); expect(text()).toContain('clarity');
 });
 
 test('MY VOCA combines Week and search and distinguishes empty Week',async()=>{
  mockMine=true;await mount();
- const {DayPicker}=require('./DayPicker');
- await act(async()=>tree.root.findByType(DayPicker).props.onChange('Week 2'));
+ await act(async()=>filter().props.onWeek('Week 2'));
  expect(JSON.stringify(tree.toJSON())).toContain('이 Week에 저장한 단어가 없어요.');
  await act(async()=>tree.root.findByProps({accessibilityLabel:'검색 열기'}).props.onPress());
  await act(async()=>tree.root.findByType(TextInput).props.onChangeText('통찰'));
  expect(JSON.stringify(tree.toJSON())).toContain('검색 결과가 없어요.');
- await act(async()=>tree.root.findByType(DayPicker).props.onChange('Week 1'));
+ await act(async()=>filter().props.onWeek('Week 1'));
  expect(JSON.stringify(tree.toJSON())).toContain('insight');
 });
 

@@ -1,6 +1,6 @@
 import { blankDetails } from './normalize';
 import type { Word } from './types';
-import { chapterOptions, dayOptions, effectiveChapter, groupByChapter, orderedWords, removeWord, upsertWord } from './wordList';
+import { chapterOptions, dayTabs, effectiveChapter, groupByChapter, orderedWords, removeWord, upsertWord } from './wordList';
 
 const make = (id: string, chapter = 'Week 1', text = id): Word => ({
   id, word: text, meanings: ['뜻'], synonyms: [''], chapter, details: blankDetails(),
@@ -79,17 +79,10 @@ describe('effectiveChapter', () => {
   });
 });
 
-describe('dayOptions', () => {
-  it('starts with the all option, then each Day in numeric order with its count', () => {
-    const list = [make('a', 'Week 10'), make('b', 'Week 2'), make('c', 'Week 2')];
-    expect(dayOptions(list)).toEqual([
-      { value: 'all', label: '전체 Week', count: 3 },
-      { value: 'Week 2', label: 'Week 2', count: 2 },
-      { value: 'Week 10', label: 'Week 10', count: 1 },
-    ]);
-  });
-
-  it('has only the all option for an empty list', () => {
-    expect(dayOptions([])).toEqual([{ value: 'all', label: '전체 Week', count: 0 }]);
+describe('dayTabs', () => {
+  it('lists each Day in numeric order, or nothing when no word has a Day', () => {
+    const list = [{ ...make('a', 'Week 1'), day: 'Day 10' }, { ...make('b', 'Week 1'), day: 'Day 2' }, { ...make('c', 'Week 1'), day: 'Day 2' }];
+    expect(dayTabs(list)).toEqual([{ value: 'Day 2', label: 'Day 2' }, { value: 'Day 10', label: 'Day 10' }]);
+    expect(dayTabs([make('d', 'Week 1')])).toEqual([]);
   });
 });

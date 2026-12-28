@@ -6,12 +6,13 @@ import { Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View 
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppText } from '../components/AppText';
-import { DayOptionList } from '../components/wordbook/DayPicker';
+import { Icon } from '../components/Icon';
+import { WeekDayFilter } from '../components/wordbook/WeekDayFilter';
 import { ExampleBlock } from '../components/study/ExampleBlock';
 import { MeaningRow } from '../components/study/MeaningRow';
 import { startStudy, studyList, studyReducer, swipeDirection, wheelStep } from '../data/study';
 import { useWords } from '../data/WordsContext';
-import { dayOptions, effectiveChapter } from '../data/wordList';
+import { dayTabs, effectiveChapter, weekTabs } from '../data/wordList';
 import { colors, fonts, isNarrow } from '../theme';
 
 const TRANSLATION_HINT = '↖  해석을 꾹 누르면 맥락 뜻이 보여요';
@@ -53,14 +54,17 @@ function StudyBody({ wordId, source }: { wordId?: string; source: 'wordbook' | '
   const words = user ? saved.words : localWords;
   const [pickedChapter, setPickedChapter] = useState<string>();
   const chapter = pickedChapter ?? effectiveChapter(words, prefs.activeChapter);
-  const { list, start, scope } = useMemo(() => studyList(words, pickedChapter === undefined ? wordId : undefined, chapter, source), [words, wordId, chapter, source, pickedChapter]);
-  const options = useMemo(() => dayOptions(words), [words]);
-  const [pickerOpen, setPickerOpen] = useState(false);
-  const scopeLabel = scope === 'all' ? '전체 Week' : scope;
+  const [pickedDay, setPickedDay] = useState('all');
+  const { list: weekList, start: weekStart, scope } = useMemo(() => studyList(words, pickedChapter === undefined ? wordId : undefined, chapter, source), [words, wordId, chapter, source, pickedChapter]);
+  // Day는 고른 Week 안에서만 고른다.
+  const days = useMemo(() => (scope === 'all' ? [] : dayTabs(weekList)), [scope, weekList]);
+  const day = days.some((tab) => tab.value === pickedDay) ? pickedDay : 'all';
+  const list = useMemo(() => (day === 'all' ? weekList : weekList.filter((word) => word.day === day)), [weekList, day]);
+  const start = day === 'all' ? weekStart : 0;
   const total = list.length;
   const [state, dispatch] = useReducer(studyReducer, start, startStudy);
   const insets = useSafeAreaInsets();
-  const { width, height } = useWindowDimensions();
+  const { width } = useWindowDimensions();
   const scrollRef = useRef<ScrollView>(null);
   const wheelRef = useRef<View>(null);
   const lastWheel = useRef(0);
@@ -127,9 +131,15 @@ function StudyBody({ wordId, source }: { wordId?: string; source: 'wordbook' | '
   };
 
   const pickWeek = (value: string) => {
-    setPickerOpen(false);
-    if (value === scope) return;
+    if (value === scope && day === 'all') return;
     setPickedChapter(value);
+    setPickedDay('all');
+    dispatch({ type: 'reset' });
+  };
+
+  const pickDay = (value: string) => {
+    if (value === day) return;
+    setPickedDay(value);
     dispatch({ type: 'reset' });
   };
 
@@ -152,37 +162,17 @@ function StudyBody({ wordId, source }: { wordId?: string; source: 'wordbook' | '
             onPress={() => router.replace(source === 'myvoca' ? '/my-voca' : '/')}
             style={styles.back}
           >
-            <AppText style={styles.backText}>←</AppText>
+            <Icon name="back" size={26} color={colors.text} />
           </Pressable>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={`학습할 Week 선택: ${scopeLabel}`}
-            accessibilityState={{ expanded: pickerOpen }}
-            disabled={source === 'myvoca'}
-            onPress={() => setPickerOpen(!pickerOpen)}
-            style={styles.chapter}
-          >
-            <View style={styles.bookIcon}>
-              <AppText style={styles.bookIconText}>▤</AppText>
-            </View>
-            <AppText numberOfLines={1} style={styles.chapterText}>
-              {scopeLabel}
-            </AppText>
-            <AppText aria-hidden style={styles.chevron}>
-              {pickerOpen ? '▴' : '▾'}
-            </AppText>
-          </Pressable>
+          <View style={styles.filter}>
+            {source !== 'myvoca' && (
+              <WeekDayFilter weeks={weekTabs(words)} days={days} week={scope} day={day} onWeek={pickWeek} onDay={pickDay} showAll={false} underline={false} />
+            )}
+          </View>
           {source !== 'myvoca' && (
             <AppText style={styles.count}>{total ? `${index + 1} / ${total}` : '0 / 0'}</AppText>
           )}
         </View>
-        {pickerOpen && (
-          <View style={styles.picker}>
-            <ScrollView nestedScrollEnabled style={{ maxHeight: height * 0.45 }}>
-              <DayOptionList options={options} current={scope} onChange={pickWeek} />
-            </ScrollView>
-          </View>
-        )}
         {source !== 'myvoca' && (
           <View style={styles.progress}>
             <View style={[styles.progressFill, { width: `${total ? ((index + 1) / total) * 100 : 0}%` }]} />
@@ -212,7 +202,7 @@ function StudyBody({ wordId, source }: { wordId?: string; source: 'wordbook' | '
                 <View key={word.id} style={styles.expanded}>
                   <View style={styles.card}>
                     <AppText style={[styles.cardWord, wordStyle]}>{word.word}</AppText>
-                    <AppText style={styles.cardMeta}>WORD · {word.chapter}</AppText>
+                    <AppText style={styles.cardMeta}>{word.day ? `${word.chapter} · ${word.day}` : word.chapter}</AppText>
                   </View>
                   <View style={styles.meaningHeading}>
                     <AppText style={styles.meaningHeadingTitle}>뜻</AppText>
@@ -242,30 +232,12 @@ function StudyBody({ wordId, source }: { wordId?: string; source: 'wordbook' | '
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bg },
-  toolbar: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 42 },
-  back: {
-    width: 34,
-    height: 34,
-    borderRadius: 10,
-    backgroundColor: '#ebe5f7',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  backText: { fontSize: 24, lineHeight: 24 },
-  chapter: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 3 },
-  bookIcon: {
-    width: 26,
-    height: 26,
-    borderRadius: 8,
-    backgroundColor: '#ebe5f7',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  bookIconText: { color: colors.accent, fontSize: 15 },
-  chapterText: { flexShrink: 1, fontSize: 12 },
-  chevron: { color: colors.accent, fontSize: 13 },
-  picker: { marginTop: 10, borderWidth: 1, borderColor: colors.line, borderRadius: 14, overflow: 'hidden' },
-  count: { color: '#6f6c80', fontSize: 12, fontWeight: '700' },
+  // 칩 목록이 펼쳐지면 아래로 길어지므로 뒤로가기·쪽수는 칩 줄 높이에 맞춰 위에 둔다.
+  toolbar: { flexDirection: 'row', alignItems: 'flex-start', gap: 10, minHeight: 42 },
+  // 박스 없이 얇은 꺾쇠만 둔다. 누르는 영역은 34px 그대로.
+  back: { width: 34, height: 34, marginTop: 3, marginLeft: -8, alignItems: 'center', justifyContent: 'center' },
+  filter: { flex: 1, minWidth: 0, marginLeft: 8 },
+  count: { marginTop: 11, color: '#6f6c80', fontSize: 12, fontWeight: '700' },
   progress: { height: 4, marginTop: 14, borderRadius: 5, overflow: 'hidden', backgroundColor: '#e7e5df' },
   progressFill: { height: 4, borderRadius: 5, backgroundColor: colors.accent },
   contentArea: { flex: 1, minHeight: 0 },
@@ -285,7 +257,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   cardWord: { fontFamily: fonts.serif, fontWeight: '700', textAlign: 'center' },
-  cardMeta: { marginTop: 9, color: '#8d8a99', fontSize: 11 },
+  cardMeta: { marginTop: 9, color: colors.muted, fontSize: 12 },
   meaningHeading: {
     flexDirection: 'row',
     justifyContent: 'space-between',

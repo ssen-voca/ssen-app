@@ -7,7 +7,6 @@ import {
   Image,
   Pressable,
   StyleSheet,
-  useWindowDimensions,
   View,
   type PressableStateCallbackType,
 } from 'react-native';
@@ -15,11 +14,11 @@ import { AppText } from '../AppText';
 import { MainScroll } from '../MainScroll';
 import { useToast } from '../Toast';
 import { MaskPanel } from '../wordbook/MaskPanel';
-import { DayPicker } from '../wordbook/DayPicker';
+import { WeekDayFilter } from '../wordbook/WeekDayFilter';
 import { DaySection } from '../wordbook/DaySection';
 import { WordRow } from '../wordbook/WordRow';
 import { searchWords } from '../../data/filter';
-import { dayOptions, effectiveChapter, groupByChapter } from '../../data/wordList';
+import { dayTabs, effectiveChapter, groupByChapter, weekTabs } from '../../data/wordList';
 import { useWords } from '../../data/WordsContext';
 import { colors } from '../../theme';
 
@@ -41,18 +40,28 @@ export default function WordbookScreen({ mine = false }: { mine?: boolean }) {
   };
   const toast = useToast();
   const query = view.query;
-  const { width } = useWindowDimensions();
   const chapter = mine ? view.chapter : effectiveChapter(words, prefs.activeChapter);
-  const list = useMemo(() => searchWords(source, query, chapter), [source, query, chapter]);
+  // Day는 Week 안의 구분이라, Week를 하나 골랐을 때만 Day 탭을 보인다.
+  const days = useMemo(() => (chapter === 'all' ? [] : dayTabs(searchWords(source, '', chapter))), [source, chapter]);
+  // 고른 Day가 이 Week에 없으면(Week를 바꿨거나 단어가 빠짐) 전체로 본다.
+  const day = days.some((tab) => tab.value === view.day) ? view.day : 'all';
+  const list = useMemo(
+    () => searchWords(source, query, chapter).filter((word) => day === 'all' || word.day === day),
+    [source, query, chapter, day],
+  );
   const groups = useMemo(() => groupByChapter(list), [list]);
-  const dayPicker = (
-    <DayPicker
-      options={dayOptions(source)}
-      value={chapter}
-      onChange={(next) => {
-        update(mine, { chapter: next, shown: {} });
+  const toggles = <MaskPanel prefs={prefs} onToggle={key => setPref(key, !prefs[key])} onToggleAll={toggleAllMasks} />;
+  const pickers = (
+    <WeekDayFilter
+      weeks={weekTabs(source)}
+      days={days}
+      week={chapter}
+      day={day}
+      onWeek={(next) => {
+        update(mine, { chapter: next, day: 'all', shown: {} });
         if (!mine) { local.setPref('activeChapter', next); local.setShown({}); }
       }}
+      onDay={(next) => update(mine, { day: next, shown: {} })}
     />
   );
 
@@ -60,33 +69,22 @@ export default function WordbookScreen({ mine = false }: { mine?: boolean }) {
     return <MainScroll key="loading"><AppText>단어장을 불러오는 중이에요…</AppText></MainScroll>;
   }
 
-  const heroSize = Math.min(30, Math.max(24, width * 0.07));
   const searching = query.trim() !== '';
 
   return (
     <MainScroll key={mine ? 'myvoca' : 'wordbook'} initialY={view.scrollY} onScrollY={scrollY => update(mine, { scrollY })} stickyHeaderIndices={[0]}>
       <View style={styles.stickyOptions}>
       <View style={styles.hero}>
-        <View style={styles.heroMain}>
-          {mine ? (
-            <>
-              <AppText role="heading" style={[styles.heroTitle, { fontSize: heroSize, letterSpacing: -0.05 * heroSize }]}>
-                나만의 단어장
-              </AppText>
-              <View style={styles.heroPicker}>{dayPicker}</View>
-            </>
-          ) : dayPicker}
-        </View>
+        <View style={styles.heroMain}>{pickers}</View>
       </View>
 
       {saved.loading && <AppText>단어장을 불러오는 중이에요…</AppText>}
       {!!saved.error && <Pressable accessibilityRole="button" onPress={saved.reload}><AppText>{saved.error} · 다시 시도</AppText></Pressable>}
-      <MaskPanel prefs={prefs} onToggle={key => setPref(key, !prefs[key])} onToggleAll={toggleAllMasks} />
       </View>
 
       {groups.length > 0 ? (
-        groups.map((group) => (
-          <DaySection key={group.chapter} chapter={group.chapter} count={group.words.length}>
+        groups.map((group, i) => (
+          <DaySection key={group.chapter} chapter={group.chapter} count={group.words.length} aside={i === 0 ? toggles : undefined}>
             {group.words.map((word) => (
               <WordRow
                 key={word.id}
@@ -145,26 +143,23 @@ export default function WordbookScreen({ mine = false }: { mine?: boolean }) {
 }
 
 const styles = StyleSheet.create({
+  // 탭 줄 아래 선은 화면 끝까지 닿게 하고, 고른 탭의 밑줄이 이 선 위에 얹힌다.
   stickyOptions: {
     backgroundColor: colors.bg,
     zIndex: 10,
     marginHorizontal: -18,
     paddingHorizontal: 18,
-    paddingBottom: 8,
-    // Cover the side gutters too, and soften the edge where card shadows pass underneath.
-    boxShadow: `0 10px 10px ${colors.bg}`,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.line,
   },
   hero: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'flex-start',
-    paddingTop: 22,
+    paddingTop: 4,
     paddingHorizontal: 2,
-    paddingBottom: 10,
   },
   heroMain: { flex: 1, minWidth: 0, zIndex: 20 },
-  heroPicker: { marginTop: 12 },
-  heroTitle: { fontWeight: '700' },
   empty: { alignItems: 'center', paddingVertical: 48, paddingHorizontal: 20 },
   emptyIllustrationSlot: { width: 76, height: 100, marginBottom: 4 },
   emptyIllustration: { width: '100%', height: '100%', pointerEvents: 'none' },

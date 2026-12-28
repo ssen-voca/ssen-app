@@ -31,6 +31,27 @@ describe('parseWorkbook', () => {
     expect(result.weeks).toEqual([{ week: 'Week 1', count: 2 }]);
   });
 
+  it('reads the Day column; a blank (merged) Day cell continues the row above', () => {
+    const rows = [
+      ['Day', '번호', '표제어', '한국어 뜻'],
+      ['Day 1', 1, 'sustain', '지탱하다'],
+      ['', 1, 'sustain', '유지하다'],
+      ['', 2, 'insight', '통찰력'],
+      ['2', 3, 'vivid', '생생한'],
+      ['day3', 4, 'clarity', '명료함'],
+    ];
+    const result = parseWorkbook([{ name: 'Week 1', rows }]);
+    expect(result.errors).toEqual([]);
+    expect(result.words.map((w) => [w.word, w.day])).toEqual([
+      ['sustain', 'Day 1'],
+      ['insight', 'Day 1'],
+      ['vivid', 'Day 2'],
+      ['clarity', 'Day 3'],
+    ]);
+    // Day 열이 없는 시트는 day 필드 없이 예전과 같다.
+    expect(parseWorkbook([sheet('Week 1', insight)]).words[0]).not.toHaveProperty('day');
+  });
+
   it('accepts several sheets and Week-like sheet names', () => {
     const result = parseWorkbook([sheet('week2', insight), sheet('3주차', sustain1)]);
     expect(result.errors).toEqual([]);

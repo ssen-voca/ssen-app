@@ -19,7 +19,9 @@ export type IconName =
   | 'exit'
   | 'upload'
   | 'list'
-  | 'classes';
+  | 'classes'
+  | 'admin'
+  | 'back';
 
 const SHAPES: Record<IconName, ReactNode> = {
   bookmark: <Path d="M6 3h12v18l-6-4-6 4z" />,
@@ -28,6 +30,7 @@ const SHAPES: Record<IconName, ReactNode> = {
   starFilled: <Path fill="currentColor" d="m12 3 2.7 5.5 6 .9-4.4 4.2 1 6-5.3-2.8-5.3 2.8 1-6-4.4-4.2 6-.9z" />,
   filter: <Path d="M4 7h10M18 7h2M4 17h2M10 17h10M14 4v6M6 14v6" />,
   chevronDown: <Path d="m7 10 5 5 5-5" />,
+  back: <Path d="m15 5-7 7 7 7" />,
   account: (
     <>
       <Circle cx={12} cy={8} r={3} />
@@ -48,12 +51,7 @@ const SHAPES: Record<IconName, ReactNode> = {
       <Path d="M8 11h8M8 15h5" />
     </>
   ),
-  home: (
-    <>
-      <Path d="M5 4h10a4 4 0 0 1 4 4v12H9a4 4 0 0 1-4-4z" />
-      <Path d="M9 20a4 4 0 0 1 4-4h6" />
-    </>
-  ),
+  home: <Path d="M4 10.5 12 4l8 6.5V19a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1z" />,
   swap: <Path d="M4 8h15l-3.5-3.5M20 16H5l3.5 3.5" />,
   join: (
     <>
@@ -68,6 +66,13 @@ const SHAPES: Record<IconName, ReactNode> = {
     <>
       <Circle cx={9} cy={8} r={3} />
       <Path d="M3.5 19.5a5.5 5.5 0 0 1 11 0M15.5 5.2a3 3 0 0 1 0 5.6M17 14.2a5.5 5.5 0 0 1 3.5 5.3" />
+    </>
+  ),
+  // 관리자 모드: 컴퓨터 화면
+  admin: (
+    <>
+      <Rect x={3} y={4} width={18} height={12} rx={2} />
+      <Path d="M8 20h8M12 16v4" />
     </>
   ),
 };

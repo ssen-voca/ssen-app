@@ -3,9 +3,10 @@ import { StyleSheet, View } from 'react-native';
 import { colors } from '../../theme';
 import { AppText } from '../AppText';
 
-type Props = { chapter: string; count: number; children: ReactNode };
+// aside: 제목 줄 오른쪽에 붙는 것(첫 묶음의 단어·뜻 토글).
+type Props = { chapter: string; count: number; aside?: ReactNode; children: ReactNode };
 
-export function DaySection({ chapter, count, children }: Props) {
+export function DaySection({ chapter, count, aside, children }: Props) {
   return (
     <View style={styles.section}>
       <View style={styles.header}>
@@ -13,6 +14,7 @@ export function DaySection({ chapter, count, children }: Props) {
           {chapter}
         </AppText>
         <AppText style={styles.count}>{count}단어</AppText>
+        {aside && <View style={styles.aside}>{aside}</View>}
       </View>
       <View style={styles.rows}>{children}</View>
     </View>
@@ -34,5 +36,6 @@ const styles = StyleSheet.create({
     fontWeight: '800',
   },
   count: { color: colors.muted, fontSize: 11 },
+  aside: { marginLeft: 'auto' },
   rows: { gap: 8 },
 });

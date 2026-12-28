@@ -1,7 +1,6 @@
 import type { Word } from './types';
 
 export type ChapterGroup = { chapter: string; words: Word[] };
-export type DayOption = { value: string; label: string; count: number };
 
 export function upsertWord(words: Word[], word: Word): Word[] {
   return words.some((item) => item.id === word.id)
@@ -45,10 +44,13 @@ export function effectiveChapter(words: Word[], active: string): string {
   return active === 'all' || words.some((word) => word.chapter === active) ? active : 'all';
 }
 
-/** Week 선택 목록: 전체 + Week별(숫자 순서) 단어 수. 홈과 학습 화면이 함께 쓴다. */
-export function dayOptions(words: Word[]): DayOption[] {
-  return [
-    { value: 'all', label: '전체 Week', count: words.length },
-    ...groupByChapter(words).map((group) => ({ value: group.chapter, label: group.chapter, count: group.words.length })),
-  ];
+/** Week 선택지: 단어가 있는 Week(숫자 순서). */
+export function weekTabs(words: Word[]): { value: string; label: string }[] {
+  return groupByChapter(words).map((group) => ({ value: group.chapter, label: group.chapter }));
+}
+
+/** Day 선택지: 이 단어들에 있는 Day(숫자 순서). Day가 하나도 없으면 빈 목록. */
+export function dayTabs(words: Word[]): { value: string; label: string }[] {
+  const days = [...new Set(words.flatMap((word) => (word.day ? [word.day] : [])))].sort(compareChapters);
+  return days.map((day) => ({ value: day, label: day }));
 }

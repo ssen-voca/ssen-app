@@ -14,7 +14,7 @@ export type ParseResult = {
 
 export const MAX_WORDS = 2000;
 
-type Column = 'number' | 'word' | 'meaning' | 'pos' | 'synonyms' | 'example' | 'form' | 'exampleKo' | 'bold';
+type Column = 'number' | 'word' | 'meaning' | 'pos' | 'synonyms' | 'example' | 'form' | 'exampleKo' | 'bold' | 'day';
 
 // 머리글 이름(공백 제거, 소문자) → 열. docs/superpowers/specs/2026-11-18-teacher-excel-format.md
 const HEADER_ALIASES: Record<string, Column> = {
@@ -37,6 +37,8 @@ const HEADER_ALIASES: Record<string, Column> = {
   볼드부분: 'bold',
   볼드: 'bold',
   볼드체: 'bold',
+  day: 'day',
+  일차: 'day',
 };
 
 function text(value: unknown): string {
@@ -49,6 +51,12 @@ export function weekFromSheetName(name: string): string | null {
   const trimmed = name.trim();
   const match = /^week\s*(\d+)$/i.exec(trimmed) ?? /^(\d+)\s*주차$/.exec(trimmed);
   return match ? `Week ${Number(match[1])}` : null;
+}
+
+/** Day 열 값 → 'Day N'. 숫자만 적거나 'day3'처럼 적어도 같은 이름으로 맞춘다. 그 밖의 글자는 그대로 둔다. */
+export function dayLabel(value: string): string {
+  const match = /^(?:day\s*)?(\d+)(?:\s*일차)?$/i.exec(value.trim());
+  return match ? `Day ${Number(match[1])}` : value.trim();
 }
 
 function escapeRegExp(value: string): string {
@@ -71,6 +79,7 @@ type Draft = {
   form: string;
   exampleKo: string;
   bold: string;
+  day: string;
 };
 
 function parseSheet(sheet: SheetData, week: string, issues: { errors: ParseIssue[] }): Word[] {
@@ -92,11 +101,15 @@ function parseSheet(sheet: SheetData, week: string, issues: { errors: ParseIssue
   const drafts: Draft[] = [];
   const closed = new Set<number>();
   let current: Draft | null = null;
+  // Day 칸은 보통 여러 행에 병합돼 첫 행에만 값이 있다. 빈 칸은 위 행의 Day를 이어 쓴다.
+  let day = '';
 
   for (let i = 1; i < sheet.rows.length; i++) {
     const row = sheet.rows[i] ?? [];
     const rowNumber = i + 1;
     if (row.every((cell) => text(cell) === '')) continue;
+    const dayCell = get(row, 'day');
+    if (dayCell !== '') day = dayLabel(dayCell);
 
     const numberText = get(row, 'number');
     const word = get(row, 'word');
@@ -153,6 +166,7 @@ function parseSheet(sheet: SheetData, week: string, issues: { errors: ParseIssue
         form: '',
         exampleKo: '',
         bold: '',
+        day,
       };
       drafts.push(target);
       current = target;
@@ -201,6 +215,7 @@ function parseSheet(sheet: SheetData, week: string, issues: { errors: ParseIssue
       details,
     };
     if (draft.parts.some(Boolean)) word.partsOfSpeech = draft.parts;
+    if (draft.day !== '') word.day = draft.day;
     words.push(word);
   }
   return words;
