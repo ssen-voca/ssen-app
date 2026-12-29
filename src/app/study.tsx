@@ -202,7 +202,7 @@ function StudyBody({ wordId, source }: { wordId?: string; source: 'wordbook' | '
                 <View key={word.id} style={styles.expanded}>
                   <View style={styles.card}>
                     <AppText style={[styles.cardWord, wordStyle]}>{word.word}</AppText>
-                    <AppText style={styles.cardMeta}>{word.day ? `${word.chapter} · ${word.day}` : word.chapter}</AppText>
+                    <AppText style={styles.cardMeta}>{[ `No. ${word.number ?? words.findIndex(item => item.id === word.id) + 1}`, word.chapter, word.day ].filter(Boolean).join(' · ')}</AppText>
                   </View>
                   <View style={styles.meaningHeading}>
                     <AppText style={styles.meaningHeadingTitle}>뜻</AppText>

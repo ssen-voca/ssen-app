@@ -89,13 +89,15 @@ it('keeps the draft when another teacher has already published', async () => {
 });
 it('pastes an Excel block across columns and appends rows without publishing', async () => {
   await mount();
-  const event = { clipboardData: { getData: () => 'learn\tWeek 2\t배우다\nread\tWeek 3\t읽다' }, preventDefault: jest.fn() };
+  const event = { clipboardData: { getData: () => 'learn\tWeek 2\tDay 1\t배우다\nread\tWeek 3\tDay 2\t읽다' }, preventDefault: jest.fn() };
   await act(async () => tree.root.findAllByType('textarea')[0].props.onPaste(event));
   expect(event.preventDefault).toHaveBeenCalled();
   const cells = tree.root.findAllByType('textarea');
   expect(cells[0].props.value).toBe('learn');
   expect(cells[1].props.value).toBe('Week 2');
-  expect(cells[9].props.value).toBe('read');
+  expect(cells[2].props.value).toBe('Day 1');
+  expect(cells[12].props.value).toBe('Day 2');
+  expect(cells[10].props.value).toBe('read');
   expect(api.updateClassroomWords).not.toHaveBeenCalled();
 });
 it('manages classroom rename, join toggle, code reissue, and delete from the 수업 관리 tab', async () => {
@@ -127,30 +129,30 @@ it('drags a rectangle, clears only selected cells with Delete, and undoes withou
   await mount();
   const grid = () => tree.root.findAllByType('div').find(n => n.props['aria-label'] === '단어 셀 선택 및 편집');
   const target = (id, column) => ({ closest: () => ({ dataset: { gridWord: id, gridColumn: String(column) } }) });
-  await act(async () => grid().props.onPointerDown({ button: 0, target: target('one', 3), preventDefault: jest.fn(), clientX: 0, clientY: 0 }));
-  await act(async () => grid().props.onPointerOver({ target: target('second', 4) }));
+  await act(async () => grid().props.onPointerDown({ button: 0, target: target('one', 4), preventDefault: jest.fn(), clientX: 0, clientY: 0 }));
+  await act(async () => grid().props.onPointerOver({ target: target('second', 5) }));
   await act(async () => grid().props.onPointerUp());
   expect(tree.root.findAll(n => n.type === 'td' && n.props['aria-selected'])).toHaveLength(4);
   const preventDefault = jest.fn();
   await act(async () => grid().props.onKeyDown({ key: 'Delete', preventDefault }));
   expect(preventDefault).toHaveBeenCalled();
-  expect(tree.root.findAllByType('textarea')[4].props.value).toBe('');
-  expect(tree.root.findAllByType('textarea')[13].props.value).toBe('');
-  expect(tree.root.findAllByType('textarea')[2].props.value).toBe('공부하다');
+  expect(tree.root.findAllByType('textarea')[5].props.value).toBe('');
+  expect(tree.root.findAllByType('textarea')[15].props.value).toBe('');
+  expect(tree.root.findAllByType('textarea')[3].props.value).toBe('공부하다');
   expect(api.updateClassroomWords).not.toHaveBeenCalled();
   await act(async () => button('일괄 작업 되돌리기').props.onClick());
-  expect(tree.root.findAllByType('textarea')[4].props.value).toBe('learn');
-  expect(tree.root.findAllByType('textarea')[13].props.value).toBe('study');
+  expect(tree.root.findAllByType('textarea')[5].props.value).toBe('learn');
+  expect(tree.root.findAllByType('textarea')[15].props.value).toBe('study');
 });
 it('keeps Delete as text editing inside an edited cell', async () => {
   await mount();
-  const cell = tree.root.findAll(n => n.type === 'td' && n.props['data-grid-column'] === 4)[0];
+  const cell = tree.root.findAll(n => n.type === 'td' && n.props['data-grid-column'] === 5)[0];
   await act(async () => cell.props.onDoubleClick());
-  expect(tree.root.findAllByType('textarea')[4].props.readOnly).toBe(false);
+  expect(tree.root.findAllByType('textarea')[5].props.readOnly).toBe(false);
   const preventDefault = jest.fn();
   await act(async () => tree.root.findAllByType('div').find(n => n.props['aria-label'] === '단어 셀 선택 및 편집').props.onKeyDown({ key: 'Delete', preventDefault }));
   expect(preventDefault).not.toHaveBeenCalled();
-  expect(tree.root.findAllByType('textarea')[4].props.value).toBe('learn');
+  expect(tree.root.findAllByType('textarea')[5].props.value).toBe('learn');
 });
 it('selects all filtered rows and confirms row deletion while preserving hidden words', async () => {
   api.getClassroomWords.mockResolvedValueOnce([word, { ...word, id: 'second', word: 'learn' }]);
@@ -161,7 +163,7 @@ it('selects all filtered rows and confirms row deletion while preserving hidden 
   await act(async () => grid.props.onKeyDown({ key: 'a', ctrlKey: true, preventDefault: jest.fn() }));
   window.confirm.mockReturnValueOnce(false);
   await act(async () => button('선택 행 삭제').props.onClick());
-  expect(tree.root.findAllByType('textarea')).toHaveLength(9);
+  expect(tree.root.findAllByType('textarea')).toHaveLength(10);
   await act(async () => button('선택 행 삭제').props.onClick());
   expect(tree.root.findAllByType('textarea')).toHaveLength(0);
   await act(async () => search.props.onChange({ target: { value: '' } }));
@@ -198,12 +200,12 @@ it('filters optional Day within Week and resets Day when Week changes', async ()
 it('enters direct editing after a second pointer click on the same cell', async () => {
   await mount();
   const grid = () => tree.root.findAllByType('div').find(n => n.props['aria-label'] === '단어 셀 선택 및 편집');
-  const target = { closest: () => ({ dataset: { gridWord: 'one', gridColumn: '4' } }) };
+  const target = { closest: () => ({ dataset: { gridWord: 'one', gridColumn: '5' } }) };
   const event = { button: 0, target, preventDefault: jest.fn(), clientX: 0, clientY: 0 };
   await act(async () => grid().props.onPointerDown(event));
   await act(async () => grid().props.onPointerUp());
   await act(async () => grid().props.onPointerDown(event));
-  expect(tree.root.findAllByType('textarea')[4].props.readOnly).toBe(false);
+  expect(tree.root.findAllByType('textarea')[5].props.readOnly).toBe(false);
   expect(api.updateClassroomWords).not.toHaveBeenCalled();
 });
 
