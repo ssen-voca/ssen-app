@@ -7,6 +7,7 @@ import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppText } from '../components/AppText';
 import { Icon } from '../components/Icon';
+import { useToast } from '../components/Toast';
 import { WeekDayFilter } from '../components/wordbook/WeekDayFilter';
 import { ExampleBlock } from '../components/study/ExampleBlock';
 import { MeaningRow } from '../components/study/MeaningRow';
@@ -51,6 +52,7 @@ function StudyBody({ wordId, source }: { wordId?: string; source: 'wordbook' | '
   const { words: localWords, prefs } = useWords();
   const { user } = useAuth();
   const saved = useBookmarks();
+  const toast = useToast();
   const words = user ? saved.words : localWords;
   const [pickedChapter, setPickedChapter] = useState<string>();
   const chapter = pickedChapter ?? effectiveChapter(words, prefs.activeChapter);
@@ -145,6 +147,8 @@ function StudyBody({ wordId, source }: { wordId?: string; source: 'wordbook' | '
 
   const index = state.index >= total ? 0 : state.index;
   const word = list[index];
+  const bookmarked = word ? saved.ids.includes(word.id) : false;
+  const bookmarkPending = word ? saved.pending.has(word.id) : false;
   const pad = width >= 621 ? 24 : 20;
   const narrow = isNarrow(width);
   const wordSize = Math.min(40, Math.max(32, width * 0.09));
@@ -166,7 +170,7 @@ function StudyBody({ wordId, source }: { wordId?: string; source: 'wordbook' | '
           </Pressable>
           <View style={styles.filter}>
             {source !== 'myvoca' && (
-              <WeekDayFilter weeks={weekTabs(words)} days={days} week={scope} day={day} onWeek={pickWeek} onDay={pickDay} showAll={false} underline={false} />
+              <WeekDayFilter weeks={weekTabs(words)} days={days} week={scope} day={day} onWeek={pickWeek} onDay={pickDay} showAll={false} underline={false} includeAllOption />
             )}
           </View>
           {source !== 'myvoca' && (
@@ -202,7 +206,16 @@ function StudyBody({ wordId, source }: { wordId?: string; source: 'wordbook' | '
                 <View key={word.id} style={styles.expanded}>
                   <View style={styles.card}>
                     <AppText style={[styles.cardWord, wordStyle]}>{word.word}</AppText>
-                    <AppText style={styles.cardMeta}>{[ `No. ${word.number ?? words.findIndex(item => item.id === word.id) + 1}`, word.chapter, word.day ].filter(Boolean).join(' · ')}</AppText>
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel={bookmarked ? '북마크 해제' : 'MY VOCA에 저장'}
+                      accessibilityState={{ selected: bookmarked, disabled: bookmarkPending, busy: bookmarkPending }}
+                      disabled={bookmarkPending}
+                      onPress={() => saved.toggle(word.id).catch(error => toast(error instanceof Error ? error.message : '북마크를 변경하지 못했어요'))}
+                      style={[styles.bookmark, bookmarkPending && styles.bookmarkPending]}
+                    >
+                      <Icon name={bookmarked ? 'starFilled' : 'star'} size={24} color={bookmarked ? '#4a2c91' : colors.muted} />
+                    </Pressable>
                   </View>
                   <View style={styles.meaningHeading}>
                     <AppText style={styles.meaningHeadingTitle}>뜻</AppText>
@@ -256,8 +269,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  cardWord: { fontFamily: fonts.serif, fontWeight: '700', textAlign: 'center' },
-  cardMeta: { marginTop: 9, color: colors.muted, fontSize: 12 },
+  cardWord: { maxWidth: '100%', paddingHorizontal: 28, fontFamily: fonts.serif, fontWeight: '700', textAlign: 'center' },
+  bookmark: { position: 'absolute', top: 6, right: 8, width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  bookmarkPending: { opacity: 0.5 },
   meaningHeading: {
     flexDirection: 'row',
     justifyContent: 'space-between',
