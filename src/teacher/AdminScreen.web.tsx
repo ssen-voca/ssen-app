@@ -14,6 +14,7 @@ import { readWorkbook } from './readWorkbook';
 import { draftErrors, getClassroomWords, listWorkspaceClassrooms, mergeImported, pastedCells, updateClassroomWords } from './workspace';
 import { StudentsPanel } from './StudentsPanel';
 import { ClassSettingsPanel } from './ClassSettingsPanel';
+import { InquiriesPanel } from './InquiriesPanel';
 import { columns, edit, valueOf, renumberWords } from './wordGrid';
 import { useGridSelection } from './useGridSelection';
 
@@ -29,7 +30,7 @@ export default function AdminScreen() {
 }
 
 function Workspace() {
-  const [workspaceTab, setWorkspaceTab] = useState<'words' | 'students' | 'settings'>('words');
+  const [workspaceTab, setWorkspaceTab] = useState<'words' | 'students' | 'settings' | 'inquiries'>('words');
   const { user, logout } = useAuth();
   const [logoutOpen, setLogoutOpen] = useState(false);
   const logoutDialog = useRef<HTMLDialogElement>(null);
@@ -177,7 +178,7 @@ function Workspace() {
     finally { if (live.current) setBusy(false); }
   }
   const button: CSSProperties = { border: '1px solid var(--admin-border, #ded8e8)', borderRadius: 9, padding: '9px 13px', background: 'var(--admin-button-bg, #fffefd)', color: 'var(--admin-accent, #553a9e)', cursor: 'pointer', font: 'inherit', fontSize: 13 };
-  const workspaceTabs = <nav className="admin-workspace-tabs" aria-label="관리 화면 선택"><button type="button" aria-pressed={workspaceTab === 'words'} onClick={() => setWorkspaceTab('words')}>단어 관리</button><button type="button" aria-pressed={workspaceTab === 'students'} onClick={() => setWorkspaceTab('students')}>학생 관리</button><button type="button" aria-pressed={workspaceTab === 'settings'} onClick={() => setWorkspaceTab('settings')}>수업 관리</button></nav>;
+  const workspaceTabs = <nav className="admin-workspace-tabs" aria-label="관리 화면 선택"><button type="button" aria-pressed={workspaceTab === 'words'} onClick={() => setWorkspaceTab('words')}>단어 관리</button><button type="button" aria-pressed={workspaceTab === 'students'} onClick={() => setWorkspaceTab('students')}>학생 관리</button><button type="button" aria-pressed={workspaceTab === 'settings'} onClick={() => setWorkspaceTab('settings')}>수업 관리</button><button type="button" aria-pressed={workspaceTab === 'inquiries'} onClick={() => setWorkspaceTab('inquiries')}>문의</button></nav>;
   return <div className="teacher-workspace" data-admin-theme="purple">
     <style>{css}</style>
     <header className="admin-header">
@@ -218,7 +219,8 @@ function Workspace() {
         </div>
       </aside>}
       <main className="admin-main">
-        {workspaceTab === 'students' ? <StudentsPanel key={selected ?? 'none'} classroom={classroom} classrooms={classes} /> :
+        {workspaceTab === 'inquiries' ? <InquiriesPanel /> :
+        workspaceTab === 'students' ? <StudentsPanel key={selected ?? 'none'} classroom={classroom} classrooms={classes} /> :
         workspaceTab === 'settings' ? <ClassSettingsPanel key={selected ?? 'none'} classroom={classroom} onUpdated={updated => setClasses(all => all.map(c => c.id === updated.id ? updated : c))} onDeleted={(id, name) => { setClasses(all => { const next = all.filter(c => c.id !== id); setSelected(cur => cur === id ? next[0]?.id : cur); return next; }); setDrafts(all => { const rest = { ...all }; delete rest[id]; return rest; }); setNotice(`"${name}" 수업을 삭제했어요.`); setWorkspaceTab('words'); }} /> :
         <>
         <div className="admin-word-context">

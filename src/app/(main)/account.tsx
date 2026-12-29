@@ -8,10 +8,11 @@ import { FormButton } from '../../components/FormControls';
 import { Icon, type IconName } from '../../components/Icon';
 import { MainScroll } from '../../components/MainScroll';
 import { useToast } from '../../components/Toast';
+import { refreshUnread, useUnread } from '../../inquiry/unread';
 import { listClassrooms } from '../../teacher/api';
 import { cardShadow, colors } from '../../theme';
 
-type Item = { icon: IconName; label: string; onPress: () => void };
+type Item = { icon: IconName; label: string; onPress: () => void; dot?: boolean };
 
 // 로그인 전에는 AuthGate가 로그인 화면으로 보내서 여기에는 로그인한 사용자만 온다.
 export default function AccountScreen() {
@@ -20,6 +21,12 @@ export default function AccountScreen() {
   const [confirmingLogout, setConfirmingLogout] = useState(false);
   const [classroomCount, setClassroomCount] = useState<number | null>(null);
   const teacher = user?.role === 'TEACHER';
+  const isStudent = user?.role === 'STUDENT';
+  const unread = useUnread();
+  // 내 정보에 들어올 때마다 새 답변이 있는지 다시 묻는다.
+  useEffect(() => {
+    if (isStudent) void refreshUnread();
+  }, [isStudent]);
   // 교사 프로필 카드의 '수업' 칸. 못 불러오면 '-'로 둔다.
   useEffect(() => {
     if (!teacher) return;
@@ -41,6 +48,7 @@ export default function AccountScreen() {
     ? [
         { icon: user.classroom ? 'swap' : 'join', label: user.classroom ? '수업 바꾸기' : '수업 참여하기', onPress: go('/join') },
         ...(user.classroom ? [{ icon: 'exit', label: '수업 나가기', onPress: go('/leave-classroom') } as Item] : []),
+        { icon: 'inquiry', label: '문의하기', onPress: go('/inquiry'), dot: unread > 0 },
       ]
     : [
         { icon: 'classes', label: '수업 관리', onPress: go('/manage-classes') },
@@ -88,9 +96,12 @@ export default function AccountScreen() {
         </View>
 
         <View style={[styles.card, styles.grid]}>
-          {menu.map(({ icon, label, onPress }) => (
-            <Pressable key={label} accessibilityRole="button" onPress={onPress} style={styles.gridItem}>
-              <Icon name={icon} size={26} color={colors.accent} />
+          {menu.map(({ icon, label, onPress, dot }) => (
+            <Pressable key={label} accessibilityRole="button" accessibilityLabel={dot ? `${label}, 새 답변 있음` : undefined} onPress={onPress} style={styles.gridItem}>
+              <View>
+                <Icon name={icon} size={26} color={colors.accent} />
+                {dot && <View testID="menu-unread-dot" style={styles.dot} />}
+              </View>
               <AppText style={styles.gridLabel}>{label}</AppText>
             </Pressable>
           ))}
@@ -157,6 +168,7 @@ const styles = StyleSheet.create({
   grid: { flexDirection: 'row', flexWrap: 'wrap', paddingVertical: 8 },
   gridItem: { width: '25%', alignItems: 'center', gap: 8, paddingVertical: 14 },
   gridLabel: { fontSize: 12, textAlign: 'center' },
+  dot: { position: 'absolute', top: -1, right: -3, width: 8, height: 8, borderRadius: 4, backgroundColor: colors.danger },
   list: { paddingHorizontal: 20 },
   row: { flexDirection: 'row', alignItems: 'center', minHeight: 58 },
   rowLabel: { flex: 1, fontSize: 15, fontWeight: '600' },
