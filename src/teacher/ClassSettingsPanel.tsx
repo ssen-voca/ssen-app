@@ -269,7 +269,7 @@ export function ClassSettingsPanel({ classroom, onUpdated, onDeleted }: Props) {
 }
 
 const styles = `
-.admin-class-settings{max-width:960px}
+.admin-class-settings{width:100%}
 .admin-settings-title{display:flex;justify-content:space-between;gap:20px;align-items:center;margin:28px 0}
 .admin-settings-title h2{margin-top:8px}
 .admin-join-badge{padding:7px 12px;border-radius:999px;font-size:12px;font-weight:700;white-space:nowrap}

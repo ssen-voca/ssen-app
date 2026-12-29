@@ -226,3 +226,25 @@ it('inserts below the selected row or at the end, renumbers on deletion, and dis
   expect(tree.root.findAllByType('button').filter(n => n.children.join('') === '보기')).toHaveLength(0);
   expect(JSON.stringify(tree.toJSON())).toContain('No. 3');
 });
+it('refreshes and creates classes from sidebar icons, with creation in a popup', async () => {
+  teacherApi.createClassroom.mockResolvedValue({ id: 3, name: 'C반', code: 'NEW234', joinable: true, studentCount: 0 });
+  await mount();
+  const labelled = label => tree.root.findAllByType('button').find(n => n.props['aria-label'] === label);
+  await act(async () => labelled('메뉴 열기').props.onClick());
+  const text = () => JSON.stringify(tree.toJSON());
+  expect(button('목록 새로고침')).toBeUndefined();
+  expect(text()).toContain('독해 VOCA');
+  expect(text()).not.toContain('SSEN VOCA');
+  expect(text()).not.toContain('실시간');
+  expect(tree.root.findAllByType('dialog')).toHaveLength(0);
+  api.listWorkspaceClassrooms.mockClear();
+  await act(async () => labelled('클래스 목록 새로고침').props.onClick());
+  expect(api.listWorkspaceClassrooms).toHaveBeenCalled();
+  await act(async () => labelled('새 클래스 만들기').props.onClick());
+  const input = tree.root.findByProps({ id: 'class-name' });
+  await act(async () => input.props.onChange({ target: { value: 'C반' } }));
+  await act(async () => tree.root.findByType('form').props.onSubmit({ preventDefault() {} }));
+  expect(teacherApi.createClassroom).toHaveBeenCalledWith('C반');
+  expect(tree.root.findAllByType('dialog')).toHaveLength(0);
+  expect(text()).toContain('C반');
+});
