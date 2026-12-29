@@ -21,7 +21,8 @@ export type IconName =
   | 'list'
   | 'classes'
   | 'admin'
-  | 'back';
+  | 'back'
+  | 'inquiry';
 
 const SHAPES: Record<IconName, ReactNode> = {
   bookmark: <Path d="M6 3h12v18l-6-4-6 4z" />,
@@ -31,6 +32,13 @@ const SHAPES: Record<IconName, ReactNode> = {
   filter: <Path d="M4 7h10M18 7h2M4 17h2M10 17h10M14 4v6M6 14v6" />,
   chevronDown: <Path d="m7 10 5 5 5-5" />,
   back: <Path d="m15 5-7 7 7 7" />,
+  // 문의하기: 말풍선 안에 물음표
+  inquiry: (
+    <>
+      <Path d="M5 4.5h14A1.5 1.5 0 0 1 20.5 6v9a1.5 1.5 0 0 1-1.5 1.5h-7.5L7 20v-3.5H5A1.5 1.5 0 0 1 3.5 15V6A1.5 1.5 0 0 1 5 4.5z" />
+      <Path d="M10 8.8a2 2 0 1 1 2.6 1.9c-.4.2-.6.5-.6.9v.4M12 14h.01" />
+    </>
+  ),
   account: (
     <>
       <Circle cx={12} cy={8} r={3} />

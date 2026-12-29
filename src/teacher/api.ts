@@ -1,6 +1,7 @@
 import { ApiError, request } from '../api/client';
 import { session } from '../auth/session';
 import type { Word } from '../data/types';
+import { toInquiry, type Inquiry, type InquiryStatus } from '../inquiry/api';
 
 export type TeacherClassroom = { id: number; name: string; code: string; createdAt: string; joinable: boolean; studentCount: number };
 export type ClassroomStudent = { id: number; name: string; school: string | null };
@@ -120,4 +121,36 @@ export async function publishWords(classroomId: number, words: Word[], options: 
   if (!replace) return { created: raw.created, updated: raw.updated };
   if (typeof raw.deleted !== 'number') throw new ApiError(0, BAD_RESPONSE);
   return { created: raw.created, updated: raw.updated, deleted: raw.deleted };
+}
+
+// 학생 문의(관리자). 선생님·조교 모두 전체 문의를 본다.
+export type StaffInquiry = Inquiry & {
+  student: { id: number; name: string; school: string | null; classroom: string | null };
+  answeredBy: string | null;
+};
+
+function toStaffInquiry(value: unknown): StaffInquiry {
+  const base = toInquiry(value);
+  const raw = value as Record<string, unknown>;
+  const s = raw.student as Record<string, unknown> | null;
+  if (!s || typeof s !== 'object' || typeof s.id !== 'number' || typeof s.name !== 'string') throw new ApiError(0, BAD_RESPONSE);
+  return {
+    ...base,
+    student: { id: s.id, name: s.name, school: typeof s.school === 'string' ? s.school : null, classroom: typeof s.classroom === 'string' ? s.classroom : null },
+    answeredBy: typeof raw.answeredBy === 'string' ? raw.answeredBy : null,
+  };
+}
+
+export async function listInquiries(): Promise<StaffInquiry[]> {
+  const raw = await session.call((token) => request<unknown>('/api/teacher/inquiries', { token }));
+  if (!Array.isArray(raw)) throw new ApiError(0, BAD_RESPONSE);
+  return raw.map(toStaffInquiry);
+}
+
+export async function setInquiryStatus(id: number, status: Exclude<InquiryStatus, 'ANSWERED'>): Promise<StaffInquiry> {
+  return toStaffInquiry(await session.call((token) => request<unknown>(`/api/teacher/inquiries/${id}/status`, { method: 'PUT', body: { status }, token })));
+}
+
+export async function answerInquiry(id: number, answer: string): Promise<StaffInquiry> {
+  return toStaffInquiry(await session.call((token) => request<unknown>(`/api/teacher/inquiries/${id}/answer`, { method: 'PUT', body: { answer }, token })));
 }
