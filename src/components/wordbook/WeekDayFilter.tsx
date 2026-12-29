@@ -16,16 +16,19 @@ type Props = {
   showAll?: boolean;
   /** 고른 탭에 밑줄을 그을지(학습 탭은 글자색만). */
   underline?: boolean;
+  /** 학습 화면의 Week·Day 펼침 목록에 전체 선택지를 추가한다. */
+  includeAllOption?: boolean;
 };
 type Kind = 'week' | 'day';
 
 // 전체 · Week · Day 탭 줄. 고른 탭은 보라색 글자와 밑줄로 보인다.
 // Week·Day는 눌러 펼친 목록에서 고르고, 고른 값이 탭 이름 자리에 나온다. 'all'은 고르지 않은 상태.
-export function WeekDayFilter({ weeks, days, week, day, onWeek, onDay, showAll = true, underline = true }: Props) {
+export function WeekDayFilter({ weeks, days, week, day, onWeek, onDay, showAll = true, underline = true, includeAllOption = false }: Props) {
   const [open, setOpen] = useState<Kind | null>(null);
-  const weekLabel = weeks.find((o) => o.value === week)?.label;
-  const dayLabel = days.find((o) => o.value === day)?.label;
-  const options = open === 'week' ? weeks : open === 'day' ? days : [];
+  const weekLabel = weeks.find((o) => o.value === week)?.label ?? (includeAllOption && week === 'all' ? 'Week 전체' : undefined);
+  const dayLabel = days.find((o) => o.value === day)?.label ?? (includeAllOption && day === 'all' && week !== 'all' && days.length > 0 ? 'Day 전체' : undefined);
+  const choices = open === 'week' ? weeks : open === 'day' ? days : [];
+  const options = open && includeAllOption ? [{ value: 'all', label: '전체' }, ...choices] : choices;
   const current = open === 'week' ? week : day;
   // Week·Day 목록을 펼치면 아직 고르기 전이어도 전체 탭은 꺼진다.
   const allActive = week === 'all' && !open;
