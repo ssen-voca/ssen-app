@@ -7,9 +7,9 @@ import { FormButton } from '../components/FormControls';
 import { colors } from '../theme';
 import { useAuth } from './AuthContext';
 
-export const AUTH_PATHS = ['/login', '/signup', '/admin-login'];
+export const AUTH_PATHS = ['/login', '/signup', '/admin-login', '/admin-signup'];
 
-// 로그인 전에는 학생 로그인·가입과 관리자 로그인 화면만 열린다.
+// 로그인 전에는 학생 로그인·가입과 관리자 로그인·가입 화면만 열린다.
 export function AuthGate({ children }: { children: ReactNode }) {
   const { status, retry } = useAuth();
   const path = usePathname();
