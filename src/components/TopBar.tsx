@@ -25,10 +25,10 @@ export function TopBar() {
     }
   };
   return (
-    <View style={[styles.bar, { paddingTop: 12 + insets.top, height: 76 + insets.top }]}>
+    <View style={[styles.bar, { paddingTop: 6 + insets.top, height: 56 + insets.top }]}>
       {!open && (
-        <AppText role="heading" numberOfLines={1} style={[styles.title, { top: 12 + insets.top }]}>
-          독해 VOCA 단어장
+        <AppText role="heading" numberOfLines={1} style={styles.title}>
+          독해VOCA
         </AppText>
       )}
       {book && (
@@ -68,23 +68,20 @@ export function TopBar() {
 const styles = StyleSheet.create({
   bar: {
     zIndex: 30,
-    paddingHorizontal: 16,
-    paddingBottom: 8,
+    paddingHorizontal: 22,
+    paddingBottom: 6,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     backgroundColor: 'rgba(245, 242, 235, 0.94)',
   },
-  // 제목은 바 전체 폭 기준으로 가운데에 두고, 오른쪽 버튼은 그 위에 얹는다.
+  // 탭 글자와 왼쪽 선을 맞추고, 검색 버튼까지 한 줄에 배치한다.
   title: {
-    position: 'absolute',
-    left: 60,
-    right: 60,
-    // 바 안쪽 높이(76 - 위 12 - 아래 8)에 맞춰 돋보기와 같은 가운데 줄에 둔다.
-    height: 56,
-    lineHeight: 56,
-    textAlign: 'center',
-    fontSize: 17,
+    flex: 1,
+    minWidth: 0,
+    marginRight: 12,
+    lineHeight: 24,
+    fontSize: 18,
     letterSpacing: -0.45,
     fontWeight: '700',
     pointerEvents: 'none',
@@ -120,5 +117,5 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   chapterText: { flexShrink: 1, color: '#4f5b6b', fontSize: 12, fontWeight: '700' },
-  iconButton: { width: 34, height: 34, alignItems: 'center', justifyContent: 'center' },
+  iconButton: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
 });

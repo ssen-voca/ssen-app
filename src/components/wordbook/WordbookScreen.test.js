@@ -30,7 +30,7 @@ test('four navigation tabs (no 시험) and a single Week·Day filter in place of
  expect(tree.root.findAllByType(WeekDayFilter)).toHaveLength(1);
  const nav=tree.root.findByProps({accessibilityLabel:'주요 메뉴'});
  expect(nav.findAll(n=>typeof n.type === 'string' && n.props.accessibilityRole==='button')).toHaveLength(4);
- const output=JSON.stringify(tree.toJSON()); expect(output).toContain('MY VOCA'); expect(output).toContain('독해 VOCA 단어장');
+ const output=JSON.stringify(tree.toJSON()); expect(output).toContain('MY VOCA'); expect(output).toContain('독해VOCA');
  expect(output).not.toContain('시험'); expect(output).not.toContain('오늘도 한 단어씩');
 });
 test('saved words show a filled star',async()=>{
@@ -44,11 +44,11 @@ test('header search focuses the input on tap, searches meaning, then clears on c
  // 입력칸은 항상 달려 있고 누르는 순간 focus해야 모바일에서 키보드가 뜬다.
  await act(async()=>tree.root.findByProps({accessibilityLabel:'검색 열기'}).props.onPress());
  expect(tree.root.findAllByProps({accessibilityLabel:'검색 닫기'}).length).toBeGreaterThan(0);
- expect(JSON.stringify(tree.toJSON())).not.toContain('독해 VOCA 단어장');
+ expect(JSON.stringify(tree.toJSON())).not.toContain('독해VOCA');
  await act(async()=>input().props.onChangeText('통찰'));
  expect(JSON.stringify(tree.toJSON())).toContain('insight'); expect(JSON.stringify(tree.toJSON())).not.toContain('cultivate');
  await act(async()=>tree.root.findByProps({accessibilityLabel:'검색 닫기'}).props.onPress());
- expect(input().props.value).toBe(''); expect(JSON.stringify(tree.toJSON())).toContain('cultivate'); expect(JSON.stringify(tree.toJSON())).toContain('독해 VOCA 단어장');
+ expect(input().props.value).toBe(''); expect(JSON.stringify(tree.toJSON())).toContain('cultivate'); expect(JSON.stringify(tree.toJSON())).toContain('독해VOCA');
 });
 test('MY VOCA displays only bookmarked words with the word, meaning and all toggles',async()=>{
  mockMine=true; await mount(); const output=JSON.stringify(tree.toJSON()); expect(output).toContain('insight');expect(output).not.toContain('cultivate');
