@@ -60,6 +60,7 @@ export function draftErrors(words: Word[]): string[] {
     if (ids.has(w.id)) errors.push(`${label}: 중복된 단어 ID예요.`);
     ids.add(w.id);
     if (!w.word.trim() || !w.chapter.trim() || !w.meanings.length || w.meanings.some(m => !m.trim())) errors.push(`${label}: 단어, Week, 뜻을 채워 주세요.`);
+    if (w.day && w.day.length > 100) errors.push(`${label}: Day는 100자 이내로 적어 주세요.`);
     if (w.chapter.length > 100 || w.id.length > 180 || JSON.stringify(w).length > 50000) errors.push(`${label}: 입력한 내용이 너무 길어요.`);
     if (w.synonyms.length !== w.meanings.length || (w.partsOfSpeech && w.partsOfSpeech.length !== w.meanings.length)) errors.push(`${label}: 뜻·품사·동의어 줄 수를 맞춰 주세요.`);
     if (!!w.details.example.trim() !== !!w.details.exampleKo.trim()) errors.push(`${label}: 예문과 해석을 함께 적어 주세요.`);

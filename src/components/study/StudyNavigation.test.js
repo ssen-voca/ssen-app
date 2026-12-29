@@ -98,3 +98,13 @@ test('study picks a Week, then a Day inside it, and shows only that Day', async 
     mockWords.splice(2);
   }
 });
+
+test.each(['wordbook', 'myvoca'])('opened word and study show the saved number and Day (%s)', async source => {
+  const before = { ...mockWords[0] };
+  Object.assign(mockWords[0], { number: 58, day: 'Day 3' });
+  mockParams = { word: mockWords[0].id, source };
+  try {
+    await act(async () => { tree = create(React.createElement(StudyScreen)); });
+    expect(JSON.stringify(tree.toJSON())).toContain('No. 58 · Week 1 · Day 3');
+  } finally { Object.assign(mockWords[0], before); delete mockWords[0].number; delete mockWords[0].day; }
+});
