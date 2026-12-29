@@ -67,3 +67,11 @@ it('links admin login to admin signup', async () => {
   await act(async () => link.props.onPress());
   expect(router.replace).toHaveBeenCalledWith('/admin-signup');
 });
+it('toggles the shared admin password visibility', async () => {
+  await mount();
+  const password = () => tree.root.findAllByType(AuthField).find(f => f.props.label === '관리자 비밀번호');
+  expect(password().props.secureTextEntry).toBe(true);
+  await act(async () => tree.root.findByProps({ accessibilityLabel: '비밀번호 보기' }).props.onPress());
+  expect(password().props.secureTextEntry).toBe(false);
+  expect(tree.root.findAllByProps({ accessibilityLabel: '비밀번호 숨기기' }).length).toBeGreaterThan(0);
+});

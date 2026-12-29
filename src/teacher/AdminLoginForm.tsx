@@ -21,6 +21,7 @@ export default function AdminLoginForm({ signup = false }: { signup?: boolean })
   const [password, setPassword] = useState('');
   const [touched, setTouched] = useState<Record<Key, boolean>>({ name: false, pin: false, password: false });
   const [showPin, setShowPin] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
   const [pending, setPending] = useState(false);
   const busy = useRef(false);
@@ -69,9 +70,14 @@ export default function AdminLoginForm({ signup = false }: { signup?: boolean })
               <AppText style={authStyles.eyeText}>{showPin ? '숨기기' : '보기'}</AppText>
             </Pressable>
           } />
-        {!signup && <AuthField label="관리자 비밀번호" value={password} onChangeText={setPassword} placeholder="공통 관리자 비밀번호" secureTextEntry
+        {!signup && <AuthField label="관리자 비밀번호" value={password} onChangeText={setPassword} placeholder="공통 관리자 비밀번호" secureTextEntry={!showPassword}
           autoCapitalize="none" editable={!pending}
-          error={errors.password} touched={touched.password} showValid={false} onBlur={touch('password')} onSubmit={() => void submit()} />}
+          error={errors.password} touched={touched.password} showValid={false} onBlur={touch('password')} onSubmit={() => void submit()}
+          trailing={
+            <Pressable accessibilityRole="button" accessibilityLabel={showPassword ? '비밀번호 숨기기' : '비밀번호 보기'} onPress={() => setShowPassword(!showPassword)} hitSlop={8} style={authStyles.eye}>
+              <AppText style={authStyles.eyeText}>{showPassword ? '숨기기' : '보기'}</AppText>
+            </Pressable>
+          } />}
       </View>
       <FormError message={status === 'authenticated' && user?.role !== 'TEACHER' ? '학생 계정으로는 접근할 수 없어요. 선생님·조교 계정으로 로그인해 주세요.' : ''} />
       <FormError message={error} />
