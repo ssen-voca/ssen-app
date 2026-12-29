@@ -16,11 +16,12 @@ const success = '#2f9e5b';
 const placeholderColor = '#b9b6c4';
 
 // 로그인·가입 화면 공통 틀: 화면 전체를 쓰고, 가운데 제목 하나와 그 아래 내용.
-export function AuthView({ title, children }: { title?: string; children: ReactNode }) {
+// centered면 제목과 내용을 화면 세로 가운데에 둔다(가입 완료 안내처럼 짧은 화면).
+export function AuthView({ title, children, centered = false }: { title?: string; children: ReactNode; centered?: boolean }) {
   const insets = useSafeAreaInsets();
   return (
-    <MainScroll>
-      <View style={[authStyles.view, { paddingTop: 24 + insets.top }]}>
+    <MainScroll grow={centered}>
+      <View style={[authStyles.view, { paddingTop: 24 + insets.top }, centered && authStyles.centered]}>
         {title && (
           <AppText role="heading" style={authStyles.title}>
             {title}
@@ -228,6 +229,7 @@ export function CredentialsForm({ submitLabel, onSubmit, linkLabel, linkHref, sh
 // 관리자 로그인도 같은 모양을 쓰도록 내보낸다.
 export const authStyles = StyleSheet.create({
   view: { paddingHorizontal: 6, paddingBottom: 20 },
+  centered: { flex: 1, justifyContent: 'center' },
   title: { marginBottom: 36, textAlign: 'center', fontFamily: fonts.serif, fontSize: 22, fontWeight: '700' },
   fields: { rowGap: 20 },
   label: { marginBottom: 8, marginLeft: 2, fontSize: 13, fontWeight: '700' },

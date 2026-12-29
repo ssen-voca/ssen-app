@@ -101,3 +101,8 @@ export async function leaveClassroom(accessToken: string): Promise<void> {
 export async function loginTeacher(credentials: TeacherCredentials): Promise<Tokens> {
   return toTokens(await request<unknown>('/api/auth/admin-login', { method: 'POST', body: credentials }));
 }
+
+// 선생님·조교 가입. 공통 비밀번호는 로그인할 때만 받으므로 가입은 토큰 없이 201로 끝난다.
+export async function adminSignup(credentials: { name: string; phoneLast4: string }): Promise<void> {
+  await request<void>('/api/auth/admin-signup', { method: 'POST', body: credentials });
+}
