@@ -11,7 +11,9 @@ import { useToast } from '../components/Toast';
 import { WeekDayFilter } from '../components/wordbook/WeekDayFilter';
 import { ExampleBlock } from '../components/study/ExampleBlock';
 import { MeaningRow } from '../components/study/MeaningRow';
-import { startStudy, studyList, studyReducer, swipeDirection, wheelStep } from '../data/study';
+import { startStudy, studyList, studyReducer, swipeDirection, wheelStep, wordNumber } from '../data/study';
+import { useBookView } from '../data/BookViewContext';
+import { searchWords } from '../data/filter';
 import { useWords } from '../data/WordsContext';
 import { dayTabs, effectiveChapter, weekTabs } from '../data/wordList';
 import { colors, fonts, isNarrow } from '../theme';
@@ -54,10 +56,20 @@ function StudyBody({ wordId, source }: { wordId?: string; source: 'wordbook' | '
   const saved = useBookmarks();
   const toast = useToast();
   const words = user ? saved.words : localWords;
+  const myView = useBookView()?.my;
+  // Keep this visit's deck stable when removing a bookmark on the current card.
+  const [bookmarkIds] = useState(() => [...saved.ids]);
+  const sourceWords = useMemo(() => {
+    if (source !== 'myvoca') return words;
+    const scoped = searchWords(words.filter(word => bookmarkIds.includes(word.id)), '', myView?.chapter ?? 'all');
+    const requestedDay = myView?.day ?? 'all';
+    const selectedDay = dayTabs(scoped).some(tab => tab.value === requestedDay) ? requestedDay : 'all';
+    return searchWords(scoped, myView?.query ?? '', 'all').filter(word => selectedDay === 'all' || word.day === selectedDay);
+  }, [words, source, bookmarkIds, myView?.chapter, myView?.day, myView?.query]);
   const [pickedChapter, setPickedChapter] = useState<string>();
   const chapter = pickedChapter ?? effectiveChapter(words, prefs.activeChapter);
   const [pickedDay, setPickedDay] = useState('all');
-  const { list: weekList, start: weekStart, scope } = useMemo(() => studyList(words, pickedChapter === undefined ? wordId : undefined, chapter, source), [words, wordId, chapter, source, pickedChapter]);
+  const { list: weekList, start: weekStart, scope } = useMemo(() => studyList(sourceWords, pickedChapter === undefined ? wordId : undefined, chapter, source, bookmarkIds), [sourceWords, wordId, chapter, source, pickedChapter, bookmarkIds]);
   // Day는 고른 Week 안에서만 고른다.
   const days = useMemo(() => (scope === 'all' ? [] : dayTabs(weekList)), [scope, weekList]);
   const day = days.some((tab) => tab.value === pickedDay) ? pickedDay : 'all';
@@ -173,9 +185,7 @@ function StudyBody({ wordId, source }: { wordId?: string; source: 'wordbook' | '
               <WeekDayFilter weeks={weekTabs(words)} days={days} week={scope} day={day} onWeek={pickWeek} onDay={pickDay} showAll={false} underline={false} includeAllOption />
             )}
           </View>
-          {source !== 'myvoca' && (
-            <AppText style={styles.count}>{total ? `${index + 1} / ${total}` : '0 / 0'}</AppText>
-          )}
+          {word && <AppText accessibilityLabel="단어 번호" style={styles.count}>{`No. ${wordNumber(word, words)}`}</AppText>}
         </View>
         {source !== 'myvoca' && (
           <View style={styles.progress}>

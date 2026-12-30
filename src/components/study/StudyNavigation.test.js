@@ -8,6 +8,7 @@ const mockWords = [
 ];
 let mockParams;
 let mockSaved;
+let mockPanEnd;
 const mockToast = jest.fn();
 jest.mock('expo-router', () => ({
   router: { navigate: jest.fn(), replace: jest.fn(), back: jest.fn(), canGoBack: jest.fn() },
@@ -17,7 +18,8 @@ jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({
 jest.mock('react-native-gesture-handler', () => ({
   Gesture: { Pan: () => {
     const gesture = {};
-    for (const method of ['runOnJS', 'activeOffsetX', 'failOffsetY', 'onEnd']) gesture[method] = () => gesture;
+    for (const method of ['runOnJS', 'activeOffsetX', 'failOffsetY']) gesture[method] = () => gesture;
+    gesture.onEnd = callback => { mockPanEnd = callback; return gesture; };
     return gesture;
   } },
   GestureDetector: ({ children }) => children,
@@ -86,6 +88,50 @@ test('MY VOCA keeps its Week and scroll position after opening study and returni
   expect(tree.root.findByType(WordRow).props.word.id).toBe('b');
 });
 
+test('MY VOCA starts at the selected bookmark and swipes through bookmarks across Weeks', async () => {
+  mockWords.push({ ...mockWords[0], id: 'not-saved', word: 'unbookmarked' });
+  mockParams = { word: 'b', source: 'myvoca' };
+  try {
+    await act(async () => { tree = create(React.createElement(StudyScreen)); });
+    const text = () => JSON.stringify(tree.toJSON());
+    expect(text()).toContain('cultivate');
+    expect(text()).toContain('No. 2');
+    await act(async () => mockPanEnd({ translationX: -100, translationY: 0 }));
+    expect(text()).toContain('insight');
+    expect(text()).toContain('No. 1');
+    expect(text()).not.toContain('unbookmarked');
+    await act(async () => mockPanEnd({ translationX: 100, translationY: 0 }));
+    expect(text()).toContain('cultivate');
+  } finally { mockWords.splice(2); }
+});
+
+test('MY VOCA continuous study respects its Week, Day and search filters', async () => {
+  const { useBookView } = require('../../data/BookViewContext');
+  let view;
+  function Probe() { view = useBookView(); return null; }
+  const render = studying => React.createElement(BookViewProvider, null, React.createElement(Probe), studying && React.createElement(StudyScreen));
+  mockWords.push(
+    { ...mockWords[0], id: 'c', word: 'vivid', chapter: 'Week 2', day: 'Day 1' },
+    { ...mockWords[0], id: 'd', word: 'citrus', chapter: 'Week 2', day: 'Day 1' },
+    { ...mockWords[0], id: 'e', word: 'clarity', chapter: 'Week 2', day: 'Day 2' },
+  );
+  mockSaved.ids = mockWords.map(word => word.id);
+  mockParams = { word: 'c', source: 'myvoca' };
+  try {
+    await act(async () => { tree = create(render(false)); });
+    await act(async () => view.update(true, { chapter: 'Week 2', day: 'Day 1', query: 'i' }));
+    await act(async () => tree.update(render(true)));
+    const text = () => JSON.stringify(tree.toJSON());
+    expect(text()).toContain('vivid');
+    await act(async () => mockPanEnd({ translationX: -100, translationY: 0 }));
+    expect(text()).toContain('citrus');
+    await act(async () => mockPanEnd({ translationX: -100, translationY: 0 }));
+    expect(text()).toContain('vivid');
+    expect(text()).not.toContain('clarity');
+    expect(view.my).toMatchObject({ chapter: 'Week 2', day: 'Day 1', query: 'i' });
+  } finally { mockWords.splice(2); }
+});
+
 test('study picks a Week, then a Day inside it, and shows only that Day', async () => {
   mockParams = {};
   mockWords.push(
@@ -104,49 +150,52 @@ test('study picks a Week, then a Day inside it, and shows only that Day', async 
     await pressLabel('Day 선택: Day 전체');
     await pressOption('Day 2');
     expect(text()).toContain('clarity');
-    expect(text()).not.toContain('No.');
-    expect(text()).toContain('1 / 1');
+    expect(text()).toContain('No. 4');
+    expect(text()).not.toContain('1 / 1');
     await pressLabel('Day 선택: Day 2');
     await pressOption('전체');
     expect(filter().props.day).toBe('all');
-    expect(text()).toContain('1 / 3');
+    expect(text()).toContain('No. 2');
     await pressLabel('Week 선택: Week 2');
     await pressOption('전체');
     expect(filter().props.week).toBe('all');
     expect(filter().props.day).toBe('all');
-    expect(text()).toContain('1 / 4');
+    expect(text()).toContain('No. 1');
   } finally {
     mockWords.splice(2);
   }
 });
 
-test.each(['wordbook', 'myvoca'])('study replaces the number and Week metadata with a bookmark (%s)', async source => {
+test.each(['wordbook', 'myvoca'])('study shows the original number only in the upper right (%s)', async source => {
   const before = { ...mockWords[0] };
   Object.assign(mockWords[0], { number: 58, day: 'Day 3' });
   mockParams = { word: mockWords[0].id, source };
   try {
     await act(async () => { tree = create(React.createElement(StudyScreen)); });
     const text = JSON.stringify(tree.toJSON());
-    expect(text).not.toContain('No. 58');
+    expect(tree.root.findByProps({ accessibilityLabel: '단어 번호' }).props.children).toBe('No. 58');
+    expect(text.match(/No\. 58/g)).toHaveLength(1);
     expect(text).not.toContain('Week 1 · Day 3');
     expect(tree.root.findByProps({ accessibilityLabel: '북마크 해제' }).props.accessibilityState.selected).toBe(true);
-    if (source === 'wordbook') expect(text).toContain('1 / 1');
+    expect(text).not.toContain('1 / ');
   } finally { Object.assign(mockWords[0], before); delete mockWords[0].number; delete mockWords[0].day; }
 });
 
 test.each(['wordbook', 'myvoca'])('study toggles the current bookmark without leaving the card (%s)', async source => {
   mockParams = { word: 'a', source };
-  mockSaved.ids = [];
+  mockSaved.ids = source === 'myvoca' ? ['a'] : [];
   mockSaved.toggle.mockImplementation(async id => {
     mockSaved.ids = mockSaved.ids.includes(id) ? mockSaved.ids.filter(x => x !== id) : [...mockSaved.ids, id];
     tree.update(React.createElement(StudyScreen));
   });
   await act(async () => { tree = create(React.createElement(StudyScreen)); });
-  expect(tree.root.findByProps({ accessibilityLabel: 'MY VOCA에 저장' }).findByType(Icon).props.name).toBe('star');
-  await pressLabel('MY VOCA에 저장');
+  const firstLabel = source === 'myvoca' ? '북마크 해제' : 'MY VOCA에 저장';
+  const secondLabel = source === 'myvoca' ? 'MY VOCA에 저장' : '북마크 해제';
+  expect(tree.root.findByProps({ accessibilityLabel: firstLabel }).findByType(Icon).props.name).toBe(source === 'myvoca' ? 'starFilled' : 'star');
+  await pressLabel(firstLabel);
   expect(mockSaved.toggle).toHaveBeenLastCalledWith('a');
-  expect(tree.root.findByProps({ accessibilityLabel: '북마크 해제' }).findByType(Icon).props.name).toBe('starFilled');
-  await pressLabel('북마크 해제');
+  expect(tree.root.findByProps({ accessibilityLabel: secondLabel }).findByType(Icon).props.name).toBe(source === 'myvoca' ? 'star' : 'starFilled');
+  await pressLabel(secondLabel);
   expect(mockSaved.toggle).toHaveBeenCalledTimes(2);
   expect(JSON.stringify(tree.toJSON())).toContain('insight');
   expect(router.navigate).not.toHaveBeenCalled();

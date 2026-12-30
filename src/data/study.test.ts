@@ -1,5 +1,5 @@
 import { blankDetails } from './normalize';
-import { initialStudy, splitSynonyms, startStudy, studyList, studyReducer, swipeDirection, wheelStep } from './study';
+import { initialStudy, splitSynonyms, startStudy, studyList, studyReducer, swipeDirection, wheelStep, wordNumber } from './study';
 import type { Word } from './types';
 
 const make = (id: string, chapter: string): Word => ({
@@ -83,10 +83,11 @@ describe('splitSynonyms', () => {
 
 describe('studyList', () => {
   const words = [make('a', 'Week 2'), make('b', 'Week 1'), make('c', 'Week 2'), make('d', 'Week 1')];
-  it('isolates a MY VOCA selection from other words in the same Week', () => {
-    expect(studyList(words, 'c', 'all', 'myvoca')).toEqual({ list: [words[2]], start: 0, scope: 'Week 2' });
-    expect(studyList(words, 'missing', 'all', 'myvoca').list).toEqual([]);
-    expect(studyList(words, undefined, 'all', 'myvoca').list).toEqual([]);
+  it('studies bookmarked words across Weeks starting at the selected word', () => {
+    expect(studyList(words, 'c', 'all', 'myvoca', ['a', 'b', 'c'])).toEqual({ list: [words[1], words[0], words[2]], start: 2, scope: 'all' });
+    expect(studyList(words, 'missing', 'all', 'myvoca', ['c']).list).toEqual([words[2]]);
+    expect(studyList(words, undefined, 'all', 'myvoca', ['b']).start).toBe(0);
+    expect(studyList(words, 'c', 'all', 'myvoca', []).list).toEqual([]);
   });
 
   it('opens the word inside its own Week, keeping the stored order', () => {
@@ -130,5 +131,14 @@ describe('studyList', () => {
     expect(studyList(words, undefined, 'Week 2').scope).toBe('Week 2');
     expect(studyList(words, 'nope', 'Week 1').scope).toBe('Week 1');
     expect(studyList(words, undefined, 'all').scope).toBe('all');
+  });
+});
+
+describe('wordNumber', () => {
+  const words = [make('first', 'Week 2'), make('second', 'Week 1')];
+  it('uses the original word number instead of the current study position', () => {
+    expect(wordNumber({ ...words[1], number: 58 }, words)).toBe(58);
+    expect(wordNumber(words[1], words)).toBe(2);
+    expect(wordNumber(make('new', 'Week 1'), words)).toBe(1);
   });
 });
