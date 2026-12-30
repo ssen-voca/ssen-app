@@ -49,9 +49,15 @@ export function splitSynonyms(value: string): string[] {
     .filter(Boolean);
 }
 
+/** 관리자·학생 화면에서 같은 원본 단어 번호를 사용한다. */
+export function wordNumber(word: Word, catalog: Word[]): number {
+  return word.number ?? Math.max(1, catalog.findIndex(item => item.id === word.id) + 1);
+}
+
 /**
  * 학습 목록과 시작 위치. 단어 id가 있으면 그 단어가 속한 Week의 목록에서 그 단어부터,
  * 없으면(또는 없는 id면) 전체(활성 챕터가 있으면 그 챕터)를 홈 목록과 같은 순서로 첫 단어부터.
+ * MY VOCA는 북마크 목록 전체에서 선택한 단어로 시작한다.
  * scope는 목록의 범위('all' 또는 Week 이름).
  */
 export function studyList(
@@ -59,9 +65,13 @@ export function studyList(
   wordId: string | undefined,
   activeChapter: string,
   source: 'wordbook' | 'myvoca' = 'wordbook',
+  bookmarkIds: readonly string[] = [],
 ): { list: Word[]; start: number; scope: string } {
   const target = wordId === undefined ? undefined : words.find((word) => word.id === wordId);
-  if (source === 'myvoca') return { list: target ? [target] : [], start: 0, scope: target?.chapter ?? activeChapter };
+  if (source === 'myvoca') {
+    const list = orderedWords(words.filter(word => bookmarkIds.includes(word.id)));
+    return { list, start: Math.max(0, list.findIndex(word => word.id === wordId)), scope: 'all' };
+  }
   if (target) {
     const list = words.filter((word) => word.chapter === target.chapter);
     return { list, start: list.findIndex((word) => word.id === target.id), scope: target.chapter };

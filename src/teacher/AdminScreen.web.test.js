@@ -26,6 +26,21 @@ it('redirects students before loading staff data', async () => {
   expect(tree.root.findByType('redirect').props.href).toBe('/admin-login');
   expect(api.listWorkspaceClassrooms).not.toHaveBeenCalled();
 });
+it('shows only the original number in the preview header and no duplicate card metadata or fraction', async () => {
+  api.getClassroomWords.mockResolvedValue([
+    { ...word, number: 17, day: 'Day 1' },
+    { ...word, id: 'next', word: 'learn', number: 42, day: 'Day 2' },
+  ]);
+  await mount();
+  const phone = () => tree.root.findByProps({ className: 'admin-phone' });
+  const heading = () => tree.root.findByProps({ className: 'admin-phone-top' }).findByType('span').children.join('');
+  expect(heading()).toBe('No. 17');
+  expect(phone().findAll(n => typeof n.children?.[0] === 'string' && n.children[0].includes('· WORD'))).toHaveLength(0);
+  expect(tree.root.findByProps({ className: 'admin-preview-nav' }).findAllByType('span')).toHaveLength(0);
+  await act(async () => button('다음 →').props.onClick());
+  expect(heading()).toBe('No. 42');
+  expect(phone().findAll(n => n.children?.[0] === 'No. 42')).toHaveLength(1);
+});
 it('opens the sidebar only from the menu button and keeps drafts when it closes or tabs change', async () => {
   await mount();
   await act(async () => tree.root.findAllByType('textarea')[0].props.onChange({ target: { value: 'draft' } }));
